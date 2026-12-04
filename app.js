@@ -1,3 +1,6 @@
+/* =========================================
+   CHATVAULT — MAIN APPLICATION
+========================================= */
 
 const SUPABASE_URL = "https://dzkdcrpcltqfatmazlpt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_FXv-e1b3nPaAXjJqGQeRoQ_eaqyK9vf";
@@ -7,112 +10,202 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
-// Navigation
+/* =========================================
+   ELEMENT HELPERS
+========================================= */
+
+const getElement = (id) => document.getElementById(id);
+
+function showMessage(element, message) {
+  if (element) element.textContent = message;
+}
+
+function getDisplayName(person) {
+  return person?.display_name || person?.username || "User";
+}
+
+function getInitial(person) {
+  return getDisplayName(person).charAt(0).toUpperCase();
+}
+
+function normalizeFriend(person) {
+  return {
+    ...person,
+    friend_id: person.friend_id || person.id
+  };
+}
+
+/* =========================================
+   NAVIGATION
+========================================= */
+
 const navItems = document.querySelectorAll(".nav-item");
 const sections = document.querySelectorAll(".app-section");
-const pageTitle = document.getElementById("pageTitle");
+const pageTitle = getElement("pageTitle");
 
-navItems.forEach((button) => {
+function openSection(tabName) {
+  const target = getElement(tabName);
+  if (!target) return;
+
+  sections.forEach(section => {
+    section.classList.remove("active");
+  });
+
+  navItems.forEach(item => {
+    item.classList.remove("active");
+  });
+
+  target.classList.add("active");
+
+  const activeButton = document.querySelector(
+    `.nav-item[data-tab="${tabName}"]`
+  );
+
+  if (activeButton) {
+    activeButton.classList.add("active");
+
+    if (pageTitle) {
+      pageTitle.textContent = activeButton.textContent
+        .trim()
+        .replace(/^[^\w]+/, "");
+    }
+  }
+}
+
+navItems.forEach(button => {
   button.addEventListener("click", () => {
-    const selectedTab = button.dataset.tab;
-
-    sections.forEach((section) =>
-      section.classList.remove("active")
-    );
-
-    navItems.forEach((item) =>
-      item.classList.remove("active")
-    );
-
-    document.getElementById(selectedTab).classList.add("active");
-    button.classList.add("active");
-
-    pageTitle.textContent =
-      button.textContent.trim().replace(/^[^\w]+/, "");
+    openSection(button.dataset.tab);
   });
 });
 
-// Theme
-const themeToggle = document.getElementById("appThemeToggle");
-const savedTheme = localStorage.getItem("chatvault-theme");
+/* =========================================
+   THEME
+========================================= */
+
+const themeToggle = getElement("appThemeToggle");
+
+let savedTheme = "light";
+
+try {
+  savedTheme = localStorage.getItem("chatvault-theme") || "light";
+} catch (error) {
+  console.warn("Theme storage unavailable.");
+}
 
 if (savedTheme === "dark") {
   document.body.classList.add("dark");
 }
 
-themeToggle.textContent =
-  document.body.classList.contains("dark") ? "☀️" : "🌙";
+function updateThemeButton() {
+  if (!themeToggle) return;
 
-themeToggle.addEventListener("click", () => {
-  document.body.classList.toggle("dark");
+  themeToggle.textContent =
+    document.body.classList.contains("dark") ? "☀️" : "🌙";
+}
 
-  const dark = document.body.classList.contains("dark");
+updateThemeButton();
 
-  themeToggle.textContent = dark ? "☀️" : "🌙";
+if (themeToggle) {
+  themeToggle.addEventListener("click", () => {
+    document.body.classList.toggle("dark");
 
-  localStorage.setItem(
-    "chatvault-theme",
-    dark ? "dark" : "light"
-  );
-});
+    const theme = document.body.classList.contains("dark")
+      ? "dark"
+      : "light";
 
-// Load logged-in user
+    try {
+      localStorage.setItem("chatvault-theme", theme);
+    } catch (error) {
+      console.warn("Could not save theme.");
+    }
+
+    updateThemeButton();
+  });
+}
+
+/* =========================================
+   CURRENT USER
+========================================= */
+
+let currentUser = null;
+let currentChatFriend = null;
+let chatSubscription = null;
+
 async function loadApp() {
-  const { data: { session }, error } =
-    await supabaseClient.auth.getSession();
+  const {
+    data: { session },
+    error
+  } = await supabaseClient.auth.getSession();
 
   if (error || !session) {
     window.location.href = "index.html";
     return;
   }
 
+  currentUser = session.user;
+
   const { data: profile, error: profileError } =
     await supabaseClient
       .from("profiles")
       .select("username, display_name")
-      .eq("id", session.user.id)
-      .single();
+      .eq("id", currentUser.id)
+      .maybeSingle();
 
   if (profileError) {
     console.error("Profile error:", profileError.message);
   }
 
-  const username = profile?.username || "New user";
-  const displayName = profile?.display_name || username;
+  const username =
+    profile?.username ||
+    currentUser.user_metadata?.username ||
+    "New user";
 
-  document.getElementById("sidebarName").textContent =
-    displayName;
+  const displayName =
+    profile?.display_name || username;
 
-  document.getElementById("sidebarUsername").textContent =
-    "@" + username;
+  showMessage(getElement("sidebarName"), displayName);
+  showMessage(getElement("sidebarUsername"), "@" + username);
+  showMessage(getElement("sidebarAvatar"), displayName.charAt(0).toUpperCase());
 
-  document.getElementById("sidebarAvatar").textContent =
-    displayName.charAt(0).toUpperCase();
+  // Load the existing app features after authentication.
+  await Promise.all([
+    loadFriendsList(),
+    loadFriendRequests(),
+    loadOutgoingFriendRequests(),
+    loadSuggestedFriends()
+  ]);
 }
 
-// Log out
-document.getElementById("logoutButton").addEventListener(
-  "click",
-  async () => {
+/* =========================================
+   LOG OUT
+========================================= */
+
+const logoutButton = getElement("logoutButton");
+
+if (logoutButton) {
+  logoutButton.addEventListener("click", async () => {
+    logoutButton.disabled = true;
+
     const { error } = await supabaseClient.auth.signOut();
 
     if (error) {
       alert(error.message);
+      logoutButton.disabled = false;
       return;
     }
 
     window.location.href = "index.html";
-  }
-);
+  });
+}
 
-loadApp();
+/* =========================================
+   FIND FRIENDS
+========================================= */
 
-
-// FIND FRIENDS BUTTON
-
-const friendSearch = document.getElementById("friendSearch");
-const findFriendsButton = document.getElementById("findFriendsButton");
-const peopleSearchPanel = document.getElementById("peopleSearchPanel");
+const friendSearch = getElement("friendSearch");
+const findFriendsButton = getElement("findFriendsButton");
+const peopleSearchPanel = getElement("peopleSearchPanel");
+const peopleSearchResults = getElement("peopleSearchResults");
 
 if (findFriendsButton) {
   findFriendsButton.addEventListener("click", () => {
@@ -124,130 +217,133 @@ if (findFriendsButton) {
       });
     }
 
-    if (friendSearch) {
-      friendSearch.focus();
-    }
+    if (friendSearch) friendSearch.focus();
   });
 }
 
-// CHATVAULT PEOPLE SEARCH
+/* =========================================
+   USER SEARCH
+========================================= */
 
-const peopleSearchInput = document.getElementById("friendSearch");
-const peopleSearchResults = document.getElementById("peopleSearchResults");
-
-if (peopleSearchInput && peopleSearchResults) {
+if (friendSearch && peopleSearchResults) {
   let searchNumber = 0;
 
-  peopleSearchInput.addEventListener("input", async () => {
-    const term = peopleSearchInput.value.trim();
-    const currentSearch = ++searchNumber;
+  friendSearch.addEventListener("input", async () => {
+    const term = friendSearch.value.trim();
+    const thisSearch = ++searchNumber;
 
     if (term.length < 2) {
-      peopleSearchResults.textContent =
-        "Type at least 2 characters to search.";
+      showMessage(
+        peopleSearchResults,
+        "Type at least 2 characters to search."
+      );
       return;
     }
 
-    peopleSearchResults.textContent = "Searching...";
+    showMessage(peopleSearchResults, "Searching...");
 
     const { data, error } = await supabaseClient.rpc(
       "search_chatvault_users",
       { search_term: term }
     );
 
-    if (currentSearch !== searchNumber) return;
+    if (thisSearch !== searchNumber) return;
 
     if (error) {
-      peopleSearchResults.textContent = "Could not search users.";
-      console.error(error);
+      console.error("Search error:", error);
+      showMessage(peopleSearchResults, "Could not search users.");
       return;
     }
 
     peopleSearchResults.replaceChildren();
 
     if (!data || data.length === 0) {
-      peopleSearchResults.textContent = "No users found.";
+      showMessage(peopleSearchResults, "No users found.");
       return;
     }
 
-data.forEach((person) => {
-  const card = document.createElement("div");
-  card.className = "friend-card";
+    data.forEach(person => {
+      const card = document.createElement("div");
+      card.className = "friend-card";
 
-  // Profile avatar
-  const avatar = document.createElement("div");
-  avatar.className = "friend-avatar";
-  avatar.textContent = (
-    person.display_name || person.username
-  ).charAt(0).toUpperCase();
+      const avatar = document.createElement("div");
+      avatar.className = "friend-avatar";
+      avatar.textContent = getInitial(person);
 
-  // Profile information
-  const info = document.createElement("div");
-  info.className = "friend-card-info";
+      const info = document.createElement("div");
+      info.className = "friend-card-info";
 
-  const name = document.createElement("strong");
-  name.textContent = person.display_name || person.username;
+      const name = document.createElement("strong");
+      name.textContent = getDisplayName(person);
 
-  const username = document.createElement("small");
-  username.textContent = "@" + person.username;
+      const username = document.createElement("small");
+      username.textContent = "@" + person.username;
 
-  // Add friend button
-  const button = document.createElement("button");
-  button.className = "primary-button";
-  button.textContent = "Add Friend";
+      const addButton = document.createElement("button");
+      addButton.className = "primary-button";
+      addButton.textContent = "Add Friend";
 
-  button.addEventListener("click", async () => {
-    button.disabled = true;
-    button.textContent = "Sending...";
+      addButton.addEventListener("click", async () => {
+        addButton.disabled = true;
+        addButton.textContent = "Sending...";
 
-    const { error: requestError } = await supabaseClient.rpc(
-      "send_friend_request",
-      { target_user_id: person.id }
-    );
+        const { error } = await supabaseClient.rpc(
+          "send_friend_request",
+          { target_user_id: person.id }
+        );
 
-    if (requestError) {
-      button.disabled = false;
-      button.textContent = "Add Friend";
-      alert(requestError.message);
-      return;
-    }
+        if (error) {
+          console.error(error);
+          alert(error.message);
+          addButton.disabled = false;
+          addButton.textContent = "Add Friend";
+          return;
+        }
 
-    button.textContent = "Request Sent";
-    loadOutgoingFriendRequests();
-  });
+        addButton.textContent = "Request Sent";
 
-  info.append(name, username);
-  card.append(avatar, info, button);
-  peopleSearchResults.appendChild(card);
-});
+        await loadOutgoingFriendRequests();
+        await loadSuggestedFriends();
+      });
+
+      info.append(name, username);
+      card.append(avatar, info, addButton);
+      peopleSearchResults.appendChild(card);
+    });
   });
 }
 
-async function loadFriendRequests() {
-  const requestContainer = document.getElementById("friendRequests");
-  const requestCount = document.getElementById("requestCount");
+/* =========================================
+   INCOMING FRIEND REQUESTS
+========================================= */
 
-  if (!requestContainer) return;
+async function loadFriendRequests() {
+  const container = getElement("friendRequests");
+  const count = getElement("requestCount");
+
+  if (!container) return;
 
   const { data, error } = await supabaseClient.rpc(
     "get_incoming_friend_requests"
   );
 
   if (error) {
-    console.error(error.message);
-    requestContainer.textContent = "Could not load requests.";
+    console.error("Incoming requests error:", error);
+    showMessage(container, "Could not load requests.");
     return;
   }
 
-  requestCount.textContent = data.length;
-  requestContainer.replaceChildren();
+  const requests = data || [];
 
-  if (data.length === 0) {
-    requestContainer.textContent = "No new friend requests yet.";
+  showMessage(count, String(requests.length));
+  container.replaceChildren();
+
+  if (requests.length === 0) {
+    showMessage(container, "No new friend requests yet.");
     return;
   }
 
-  data.forEach((request) => {
+  requests.forEach(request => {
     const card = document.createElement("div");
     card.className = "friend-card";
 
@@ -255,7 +351,7 @@ async function loadFriendRequests() {
     info.className = "friend-card-info";
 
     const name = document.createElement("strong");
-    name.textContent = request.display_name || request.username;
+    name.textContent = getDisplayName(request);
 
     const username = document.createElement("small");
     username.textContent = "@" + request.username;
@@ -264,8 +360,13 @@ async function loadFriendRequests() {
     accept.className = "primary-button";
     accept.textContent = "Accept";
 
+    const decline = document.createElement("button");
+    decline.className = "secondary-button";
+    decline.textContent = "Decline";
+
     accept.addEventListener("click", async () => {
       accept.disabled = true;
+      decline.disabled = true;
 
       const { error } = await supabaseClient.rpc(
         "respond_to_friend_request",
@@ -276,19 +377,20 @@ async function loadFriendRequests() {
       );
 
       if (error) {
+        console.error(error);
         alert(error.message);
         accept.disabled = false;
+        decline.disabled = false;
         return;
       }
 
       await loadFriendRequests();
       await loadFriendsList();
+      await loadSuggestedFriends();
     });
 
-    const decline = document.createElement("button");
-    decline.textContent = "Decline";
-
     decline.addEventListener("click", async () => {
+      accept.disabled = true;
       decline.disabled = true;
 
       const { error } = await supabaseClient.rpc(
@@ -300,64 +402,67 @@ async function loadFriendRequests() {
       );
 
       if (error) {
+        console.error(error);
         alert(error.message);
+        accept.disabled = false;
         decline.disabled = false;
         return;
       }
 
       await loadFriendRequests();
+      await loadSuggestedFriends();
     });
 
     info.append(name, username);
     card.append(info, accept, decline);
-    requestContainer.appendChild(card);
+    container.appendChild(card);
   });
 }
-// LOAD FRIEND REQUESTS
-// (We'll call the functions after all declarations.)
 
-// LOAD MY FRIENDS
+/* =========================================
+   MY FRIENDS
+========================================= */
+
 async function loadFriendsList() {
-  const friendsContainer = document.getElementById("friendsList");
-  const friendsCount = document.getElementById("friendsCount");
+  const container = getElement("friendsList");
+  const count = getElement("friendsCount");
 
-  if (!friendsContainer) return;
+  if (!container) return;
 
   const { data, error } = await supabaseClient.rpc("get_my_friends");
 
   if (error) {
-    console.error("Friends error:", error.message);
-    friendsContainer.textContent = "Could not load your friends.";
+    console.error("Friends error:", error);
+    showMessage(container, "Could not load your friends.");
     return;
   }
 
-  if (friendsCount) {
-    friendsCount.textContent = data.length;
-  }
+  const friends = (data || []).map(normalizeFriend);
 
-  friendsContainer.replaceChildren();
+  showMessage(count, String(friends.length));
+  container.replaceChildren();
 
-  if (data.length === 0) {
-    friendsContainer.textContent =
-      "Your friends will appear here when you accept requests.";
+  if (friends.length === 0) {
+    showMessage(
+      container,
+      "Your friends will appear here when you accept requests."
+    );
     return;
   }
 
-  data.forEach((friend) => {
+  friends.forEach(friend => {
     const card = document.createElement("div");
     card.className = "friend-card friend-open-chat";
 
     const avatar = document.createElement("div");
     avatar.className = "friend-avatar";
-    avatar.textContent = (
-      friend.display_name || friend.username
-    ).charAt(0).toUpperCase();
+    avatar.textContent = getInitial(friend);
 
     const info = document.createElement("div");
     info.className = "friend-card-info";
 
     const name = document.createElement("strong");
-    name.textContent = friend.display_name || friend.username;
+    name.textContent = getDisplayName(friend);
 
     const username = document.createElement("small");
     username.textContent = "@" + friend.username;
@@ -369,15 +474,17 @@ async function loadFriendsList() {
       openPrivateChat(friend);
     });
 
-    friendsContainer.appendChild(card);
+    container.appendChild(card);
   });
 }
 
-loadFriendsList();
+/* =========================================
+   OUTGOING FRIEND REQUESTS
+========================================= */
 
-  // LOAD OUTGOING FRIEND REQUESTS
 async function loadOutgoingFriendRequests() {
-  const container = document.getElementById("outgoingFriendRequests");
+  const container = getElement("outgoingFriendRequests");
+
   if (!container) return;
 
   const { data, error } = await supabaseClient.rpc(
@@ -385,42 +492,42 @@ async function loadOutgoingFriendRequests() {
   );
 
   if (error) {
-    container.textContent = "Could not load sent requests.";
-    console.error(error);
+    console.error("Outgoing requests error:", error);
+    showMessage(container, "Could not load sent requests.");
     return;
   }
 
+  const requests = data || [];
   container.replaceChildren();
 
-  if (!data || data.length === 0) {
-    container.textContent = "No pending sent requests.";
+  if (requests.length === 0) {
+    showMessage(container, "No pending sent requests.");
     return;
   }
 
-  data.forEach((person) => {
+  requests.forEach(person => {
     const card = document.createElement("div");
     card.className = "friend-card";
 
     const info = document.createElement("div");
-    info.className = "friend-info";
+    info.className = "friend-card-info";
 
     const name = document.createElement("strong");
-    name.textContent = person.display_name || person.username;
+    name.textContent = getDisplayName(person);
 
-    const username = document.createElement("p");
+    const username = document.createElement("small");
     username.textContent = "@" + person.username;
 
-    const status = document.createElement("span");
+    const status = document.createElement("small");
     status.textContent = "Request pending";
 
-    info.append(name, username, status);
-
     const cancelButton = document.createElement("button");
-    cancelButton.textContent = "Cancel Request";
     cancelButton.className = "secondary-button";
+    cancelButton.textContent = "Cancel Request";
 
     cancelButton.addEventListener("click", async () => {
       cancelButton.disabled = true;
+      cancelButton.textContent = "Cancelling...";
 
       const { data, error } = await supabaseClient.rpc(
         "cancel_friend_request",
@@ -428,81 +535,30 @@ async function loadOutgoingFriendRequests() {
       );
 
       if (error || !data) {
+        console.error("Cancel request error:", error);
+        alert(error?.message || "Could not cancel this request.");
         cancelButton.disabled = false;
-        alert("Could not cancel this request.");
-        console.error(error);
+        cancelButton.textContent = "Cancel Request";
         return;
       }
 
       await loadOutgoingFriendRequests();
+      await loadSuggestedFriends();
     });
 
+    info.append(name, username, status);
     card.append(info, cancelButton);
     container.appendChild(card);
   });
 }
 
+/* =========================================
+   SUGGESTED FRIENDS
+========================================= */
 
-// LOAD MY FRIENDS
-async function loadFriendsList() {
-  const friendsContainer = document.getElementById("friendsList");
-  const friendsCount = document.getElementById("friendsCount");
-
-  if (!friendsContainer) return;
-
-  const { data, error } = await supabaseClient.rpc("get_my_friends");
-
-  if (error) {
-    console.error("Friends error:", error.message);
-    friendsContainer.textContent = "Could not load your friends.";
-    return;
-  }
-
-  friendsCount.textContent = data.length;
-  friendsContainer.replaceChildren();
-
-  if (data.length === 0) {
-    friendsContainer.textContent =
-      "Your friends will appear here when you accept requests.";
-    return;
-  }
-
-  data.forEach((friend) => {
-    const card = document.createElement("div");
-    card.className = "friend-card friend-open-chat";
-
-    const avatar = document.createElement("div");
-    avatar.className = "friend-avatar";
-    avatar.textContent = (
-      friend.display_name || friend.username
-    ).charAt(0).toUpperCase();
-
-    const info = document.createElement("div");
-    info.className = "friend-card-info";
-
-    const name = document.createElement("strong");
-    name.textContent = friend.display_name || friend.username;
-
-    const username = document.createElement("small");
-    username.textContent = "@" + friend.username;
-
-    info.append(name, username);
-    card.append(avatar, info);
-
-    card.addEventListener("click", () => {
-      openPrivateChat(friend);
-    });
-
-    friendsContainer.appendChild(card);
-  });
-}
-
-
-// LOAD FRIENDS SECTIONS
-loadOutgoingFriendRequests();
-loadFriendsList();
 async function loadSuggestedFriends() {
-  const container = document.getElementById("suggestedFriends");
+  const container = getElement("suggestedFriends");
+
   if (!container) return;
 
   const { data, error } = await supabaseClient.rpc(
@@ -510,37 +566,43 @@ async function loadSuggestedFriends() {
   );
 
   if (error) {
-    container.textContent = "Could not load suggested friends.";
-    console.error(error);
+    console.error("Suggestions error:", error);
+    showMessage(container, "Could not load suggested friends.");
     return;
   }
 
+  const people = data || [];
   container.replaceChildren();
 
-  if (!data || data.length === 0) {
-    container.textContent = "No suggestions available yet.";
+  if (people.length === 0) {
+    showMessage(container, "No suggestions available yet.");
     return;
   }
 
-  data.forEach((person) => {
+  people.forEach(person => {
     const card = document.createElement("div");
     card.className = "friend-card";
 
+    const avatar = document.createElement("div");
+    avatar.className = "friend-avatar";
+    avatar.textContent = getInitial(person);
+
     const info = document.createElement("div");
-    info.className = "friend-info";
+    info.className = "friend-card-info";
 
     const name = document.createElement("strong");
-    name.textContent = person.display_name || person.username;
+    name.textContent = getDisplayName(person);
 
-    const username = document.createElement("p");
+    const username = document.createElement("small");
     username.textContent = "@" + person.username;
 
     const addButton = document.createElement("button");
-    addButton.textContent = "Add Friend";
     addButton.className = "secondary-button";
+    addButton.textContent = "Add Friend";
 
     addButton.addEventListener("click", async () => {
       addButton.disabled = true;
+      addButton.textContent = "Sending...";
 
       const { error } = await supabaseClient.rpc(
         "send_friend_request",
@@ -548,98 +610,101 @@ async function loadSuggestedFriends() {
       );
 
       if (error) {
-        addButton.disabled = false;
-        alert(error.message);
         console.error(error);
+        alert(error.message);
+        addButton.disabled = false;
+        addButton.textContent = "Add Friend";
         return;
       }
 
       addButton.textContent = "Request Sent";
-      await loadSuggestedFriends();
+
       await loadOutgoingFriendRequests();
+      await loadSuggestedFriends();
     });
 
     info.append(name, username);
-    card.append(info, addButton);
+    card.append(avatar, info, addButton);
     container.appendChild(card);
   });
 }
-loadSuggestedFriends();
-// PRIVATE CHAT SYSTEM
 
-let currentChatFriend = null;
-let currentChatUserId = null;
+/* =========================================
+   PRIVATE CHAT
+========================================= */
 
 async function openPrivateChat(friend) {
-  const { data: { session } } =
-    await supabaseClient.auth.getSession();
+  if (!currentUser) return;
 
-  if (!session) return;
+  currentChatFriend = normalizeFriend(friend);
 
-  currentChatUserId = session.user.id;
-currentChatFriend = friend;// Open the Messages section
-document.querySelectorAll(".app-section").forEach(section => {
-  section.classList.remove("active");
-});
+  if (!currentChatFriend.friend_id) {
+    alert("Could not identify this friend.");
+    currentChatFriend = null;
+    return;
+  }
 
-document.getElementById("messages").classList.add("active");
+  openSection("messages");
 
-document.querySelectorAll(".nav-item").forEach(item => {
-  item.classList.remove("active");
-});
+  const empty = getElement("chatEmpty");
+  const privateChat = getElement("privateChat");
 
-const messagesNav = document.querySelector('[data-tab="messages"]');
+  if (empty) empty.hidden = true;
+  if (privateChat) privateChat.hidden = false;
 
-if (messagesNav) {
-  messagesNav.classList.add("active");
+  showMessage(
+    getElement("chatPersonName"),
+    getDisplayName(friend)
+  );
+
+  showMessage(
+    getElement("chatPersonUsername"),
+    "@" + friend.username
+  );
+
+  showMessage(
+    getElement("chatPersonAvatar"),
+    getInitial(friend)
+  );
+
+  await loadChatMessages();
+  subscribeToChatMessages();
 }
 
-document.getElementById("pageTitle").textContent = "Messages";
-
-  document.getElementById("chatEmpty").hidden = true;
-  document.getElementById("privateChat").hidden = false;
-
-  document.getElementById("chatPersonName").textContent =
-    friend.display_name || friend.username;
-
-  document.getElementById("chatPersonUsername").textContent =
-    "@" + friend.username;
-
-  document.getElementById("chatPersonAvatar").textContent =
-    (friend.display_name || friend.username)
-      .charAt(0).toUpperCase();
-
-await loadChatMessages();
-subscribeToChatMessages();
-}
+/* =========================================
+   LOAD CHAT MESSAGES
+========================================= */
 
 async function loadChatMessages() {
-  if (!currentChatFriend) return;
+  if (!currentChatFriend || !currentUser) return;
 
-  const chatMessages = document.getElementById("chatMessages");
+  const container = getElement("chatMessages");
+  if (!container) return;
+
   const friendId = currentChatFriend.friend_id;
+  const myId = currentUser.id;
 
   const { data, error } = await supabaseClient
     .from("messages")
     .select("*")
     .or(
-      `and(sender_id.eq.${currentChatUserId},receiver_id.eq.${friendId}),and(sender_id.eq.${friendId},receiver_id.eq.${currentChatUserId})`
+      `and(sender_id.eq.${myId},receiver_id.eq.${friendId}),and(sender_id.eq.${friendId},receiver_id.eq.${myId})`
     )
     .order("created_at", { ascending: true });
 
   if (error) {
-    console.error(error);
-    chatMessages.textContent = "Could not load messages.";
+    console.error("Message loading error:", error);
+    showMessage(container, "Could not load messages.");
     return;
   }
 
-  chatMessages.replaceChildren();
+  container.replaceChildren();
 
-  data.forEach((message) => {
+  (data || []).forEach(message => {
     const bubble = document.createElement("div");
 
     bubble.className =
-      message.sender_id === currentChatUserId
+      message.sender_id === myId
         ? "message-bubble sent"
         : "message-bubble received";
 
@@ -649,87 +714,96 @@ async function loadChatMessages() {
     const timestamp = document.createElement("small");
     timestamp.className = "message-time";
 
-    timestamp.textContent = new Date(message.created_at)
-      .toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit"
-      });
+    timestamp.textContent = message.created_at
+      ? new Date(message.created_at).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit"
+        })
+      : "";
 
     bubble.append(content, timestamp);
-    chatMessages.appendChild(bubble);
+    container.appendChild(bubble);
   });
 
-  chatMessages.scrollTop = chatMessages.scrollHeight;
+  container.scrollTop = container.scrollHeight;
 }
 
-// SEND MESSAGE
+/* =========================================
+   SEND MESSAGE
+========================================= */
 
-document.getElementById("messageForm")
-  .addEventListener("submit", async (event) => {
+const messageForm = getElement("messageForm");
+
+if (messageForm) {
+  messageForm.addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (!currentChatFriend) return;
+    if (!currentChatFriend || !currentUser) return;
 
-    const input = document.getElementById("messageInput");
+    const input = getElement("messageInput");
+    if (!input) return;
+
     const content = input.value.trim();
-
     if (!content) return;
+
+    const submitButton = messageForm.querySelector(
+      'button[type="submit"]'
+    );
+
+    if (submitButton) submitButton.disabled = true;
 
     const { error } = await supabaseClient
       .from("messages")
       .insert({
-        sender_id: currentChatUserId,
+        sender_id: currentUser.id,
         receiver_id: currentChatFriend.friend_id,
         content
       });
 
     if (error) {
+      console.error("Send message error:", error);
       alert(error.message);
+      if (submitButton) submitButton.disabled = false;
       return;
     }
 
     input.value = "";
+
     await loadChatMessages();
+
+    if (submitButton) submitButton.disabled = false;
+    input.focus();
   });
-// BACK TO FRIENDS
-document.getElementById("backToFriends")
-  .addEventListener("click", () => {
+}
 
-    document.getElementById("privateChat").hidden = true;
-    document.getElementById("chatEmpty").hidden = false;
+/* =========================================
+   BACK TO FRIENDS
+========================================= */
 
-    // Return to Friends section
-    document.querySelectorAll(".app-section").forEach(section => {
-      section.classList.remove("active");
-    });
+const backToFriends = getElement("backToFriends");
 
-    document.getElementById("friends").classList.add("active");
-
-    // Update sidebar navigation
-    document.querySelectorAll(".nav-item").forEach(item => {
-      item.classList.remove("active");
-    });
-
-    const friendsNav = document.querySelector('[data-tab="friends"]');
-
-    if (friendsNav) {
-      friendsNav.classList.add("active");
-    }
-
-    document.getElementById("pageTitle").textContent = "Friends";
-
-    // Stop listening to the previous chat
+if (backToFriends) {
+  backToFriends.addEventListener("click", async () => {
     if (chatSubscription) {
-      supabaseClient.removeChannel(chatSubscription);
+      await supabaseClient.removeChannel(chatSubscription);
       chatSubscription = null;
     }
 
     currentChatFriend = null;
-    currentChatUserId = null;
-  });
-// LIVE CHAT UPDATES
 
-let chatSubscription = null;
+    const privateChat = getElement("privateChat");
+    const chatEmpty = getElement("chatEmpty");
+
+    if (privateChat) privateChat.hidden = true;
+    if (chatEmpty) chatEmpty.hidden = false;
+
+    openSection("friends");
+  });
+}
+
+/* =========================================
+   REALTIME CHAT UPDATES
+========================================= */
 
 function subscribeToChatMessages() {
   if (chatSubscription) {
@@ -737,31 +811,31 @@ function subscribeToChatMessages() {
     chatSubscription = null;
   }
 
-  if (!currentChatFriend) return;
+  if (!currentChatFriend || !currentUser) return;
 
   const friendId = currentChatFriend.friend_id;
+  const myId = currentUser.id;
 
   chatSubscription = supabaseClient
-    .channel("chat-" + currentChatUserId + "-" + friendId)
+    .channel("chat-" + myId + "-" + friendId)
+
     .on(
       "postgres_changes",
       {
         event: "INSERT",
         schema: "public",
         table: "messages",
-        filter: `receiver_id=eq.${currentChatUserId}`
+        filter: `receiver_id=eq.${myId}`
       },
-      async (payload) => {
+      payload => {
         const message = payload.new;
 
-        if (
-          message.sender_id === friendId &&
-          message.receiver_id === currentChatUserId
-        ) {
-          await loadChatMessages();
+        if (message.sender_id === friendId) {
+          loadChatMessages();
         }
       }
     )
+
     .on(
       "postgres_changes",
       {
@@ -770,16 +844,34 @@ function subscribeToChatMessages() {
         table: "messages",
         filter: `receiver_id=eq.${friendId}`
       },
-      async (payload) => {
+      payload => {
         const message = payload.new;
 
-        if (
-          message.sender_id === currentChatUserId &&
-          message.receiver_id === friendId
-        ) {
-          await loadChatMessages();
+        if (message.sender_id === myId) {
+          loadChatMessages();
         }
       }
     )
-    .subscribe();
+
+    .subscribe(status => {
+      console.log("Chat realtime status:", status);
+    });
 }
+
+/* =========================================
+   AUTHENTICATION STATE
+========================================= */
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT") {
+    window.location.href = "index.html";
+  }
+});
+
+/* =========================================
+   START CHATVAULT
+========================================= */
+
+loadApp().catch(error => {
+  console.error("ChatVault startup error:", error);
+});
