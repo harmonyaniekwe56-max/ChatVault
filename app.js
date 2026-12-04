@@ -1029,17 +1029,16 @@ window.addEventListener("online", async () => {
 
   await checkInternetConnection();
 });
-
 function startConnectionMonitor() {
   if (connectionCheckTimer) {
     clearInterval(connectionCheckTimer);
   }
 
   connectionCheckTimer = setInterval(() => {
-    checkInternetConnection();
-  }, 20000);
-
-  checkInternetConnection();
+    if (!navigator.onLine) {
+      showOfflineScreen();
+    }
+  }, 10000);
 }
 
 async function updateMyPresence(isOnline) {
