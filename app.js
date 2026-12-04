@@ -132,6 +132,56 @@ let currentChatFriend = null;
 let chatSubscription = null;
 let presenceHeartbeat = null;
 let friendsRefreshTimer = null;
+async function updateMyPresence(isOnline) {
+  if (!currentUser) return;
+
+  const { error } = await supabaseClient
+    .from("profiles")
+    .update({
+      is_online: isOnline,
+      last_seen: new Date().toISOString()
+    })
+    .eq("id", currentUser.id);
+
+  if (error) {
+    console.error("Presence update error:", error.message);
+  }
+}
+
+function startPresenceHeartbeat() {
+  if (presenceHeartbeat) clearInterval(presenceHeartbeat);
+  if (friendsRefreshTimer) clearInterval(friendsRefreshTimer);
+
+  // Refresh your online status every 30 seconds.
+  presenceHeartbeat = setInterval(() => {
+    updateMyPresence(true);
+  }, 30000);
+
+  // Refresh friends' displayed status every 30 seconds.
+  friendsRefreshTimer = setInterval(() => {
+    loadFriendsList();
+  }, 30000);
+}
+
+function getFriendPresence(friend) {
+  const lastSeen = friend.last_seen
+    ? new Date(friend.last_seen).getTime()
+    : 0;
+
+  const recentlyActive =
+    lastSeen && Date.now() - lastSeen < 90000;
+
+  if (friend.is_online && recentlyActive) {
+    return "🟢 Online";
+  }
+
+  if (lastSeen) {
+    return "⚪ Last seen " +
+      new Date(lastSeen).toLocaleString();
+  }
+
+  return "⚪ Offline";
+}
 async function loadApp() {
   const {
     data: { session },
