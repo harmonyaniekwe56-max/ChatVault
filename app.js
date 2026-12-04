@@ -301,7 +301,7 @@ if (friendSearch && peopleSearchResults) {
     );
 
     if (thisSearch !== searchNumber) return;
-
+ 
     if (error) {
       console.error("Search error:", error);
       showMessage(peopleSearchResults, "Could not search users.");
