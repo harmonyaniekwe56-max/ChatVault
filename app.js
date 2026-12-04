@@ -663,9 +663,20 @@ async function loadFriendsList() {
 username.textContent = "@" + friend.username;
 
 const presence = document.createElement("small");
-presence.className = "friend-presence";
-presence.textContent = getFriendPresence(friend);
+const lastSeen = friend.last_seen
+  ? new Date(friend.last_seen).getTime()
+  : 0;
 
+const isOnline =
+  friend.is_online &&
+  lastSeen &&
+  Date.now() - lastSeen < 90000;
+
+presence.className = isOnline
+  ? "friend-presence online"
+  : "friend-presence offline";
+
+presence.textContent = getFriendPresence(friend);
 info.append(name, username, presence);
     card.append(avatar, info);
 
