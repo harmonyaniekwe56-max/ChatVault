@@ -375,8 +375,12 @@ function finishArcadeGame() {
 function startArcadeGame(game) {
   stopMiniGame();
 
-let arcadeFrame = null;
-let arcadeGame = null;
+  arcadeScore = 0;
+  arcadeGameOver = false;
+  arcadeLastTime = 0;
+  arcadeSnakeTimer = 0;
+  arcadeGame = game;
+  arcadeRunning = true;
   getElement("arcadeMenu").style.display = "none";
   getElement("arcadePlay").style.display = "block";
 
