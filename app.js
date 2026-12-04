@@ -950,6 +950,12 @@ if (messageForm) {
 
     if (!currentChatFriend || !currentUser) return;
 
+if (!connectionAvailable || !navigator.onLine) {
+  showOfflineScreen();
+  alert("You need an internet connection to send messages.");
+  return;
+}
+
     const input = getElement("messageInput");
     if (!input) return;
 
