@@ -239,7 +239,12 @@ if (logoutButton) {
   logoutButton.addEventListener("click", async () => {
     logoutButton.disabled = true;
 
-    const { error } = await supabaseClient.auth.signOut();
+    await updateMyPresence(false);
+
+if (presenceHeartbeat) clearInterval(presenceHeartbeat);
+if (friendsRefreshTimer) clearInterval(friendsRefreshTimer);
+
+const { error } = await supabaseClient.auth.signOut();
 
     if (error) {
       alert(error.message);
