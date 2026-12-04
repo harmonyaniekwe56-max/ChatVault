@@ -369,11 +369,13 @@ function showOfflineScreen() {
 }
 
 function hideOfflineScreen() {
+  stopMiniGame();
+
   if (connectionOverlay) {
     connectionOverlay.style.display = "none";
   }
 
-  connectionAvailable = true; 
+  connectionAvailable = true;
 }
 
 async function checkInternetConnection() {
