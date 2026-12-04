@@ -482,7 +482,9 @@ async function loadFriendsList() {
 
   if (!container) return;
 
-  const { data, error } = await supabaseClient.rpc("get_my_friends");
+  const { data, error } = await supabaseClient.rpc(
+  "get_my_friends_with_presence"
+);
 
   if (error) {
     console.error("Friends error:", error);
