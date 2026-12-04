@@ -1091,6 +1091,7 @@ function getFriendPresence(friend) {
 
   return "⚪ Offline";
 }
+
 async function loadApp() {
   try {
     const {
@@ -1155,6 +1156,7 @@ async function loadApp() {
     console.error("ChatVault startup error:", error);
   }
 }
+
 /* =========================================
    LOG OUT
 ========================================= */
