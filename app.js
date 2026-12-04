@@ -1029,17 +1029,30 @@ window.addEventListener("online", async () => {
 
   await checkInternetConnection();
 });
-function startConnectionMonitor() {
-  if (connectionCheckTimer) {
-    clearInterval(connectionCheckTimer);
-  }
 
-  connectionCheckTimer = setInterval(() => {
-    if (!navigator.onLine) {
-      showOfflineScreen();
+window.addEventListener("offline", () => {
+  showOfflineScreen();
+});
+
+window.addEventListener("online", async () => {
+  const isConnected = await checkInternetConnection();
+
+  if (isConnected) {
+    await updateMyPresence(true);
+
+    await Promise.all([
+      loadFriendsList(),
+      loadFriendRequests(),
+      loadOutgoingFriendRequests(),
+      loadSuggestedFriends()
+    ]);
+
+    if (currentChatFriend) {
+      await loadChatMessages();
+      subscribeToChatMessages();
     }
-  }, 10000);
-}
+  }
+});
 
 async function updateMyPresence(isOnline) {
   if (!currentUser) return;
