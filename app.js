@@ -335,6 +335,33 @@ function createConnectionOverlay() {
       });
     });
   });
+} 
+function showOfflineScreen() {
+  connectionAvailable = false;
+
+  createConnectionOverlay();
+
+  if (connectionOverlay) {
+    connectionOverlay.style.display = "flex";
+  }
+
+  const status = getElement("connectionStatusText");
+
+  if (status) {
+    status.textContent = "You're offline. Reconnecting...";
+  }
+
+  stopMiniGame();
+}
+
+function hideOfflineScreen() {
+  stopMiniGame();
+
+  if (connectionOverlay) {
+    connectionOverlay.style.display = "none";
+  }
+
+  connectionAvailable = true;
 }
 
 /* =========================================
