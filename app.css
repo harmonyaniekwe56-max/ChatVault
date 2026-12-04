@@ -663,7 +663,7 @@ button:disabled {
 
   .sidebar {
     width: 225px;
-    min-width: 225px;
+    min-width: 225px; 
   }
 }
 
