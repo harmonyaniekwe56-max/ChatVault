@@ -1105,6 +1105,18 @@ function getFriendPresence(friend) {
   return "⚪ Offline";
 }
 
+function startConnectionMonitor() {
+  if (connectionCheckTimer) {
+    clearInterval(connectionCheckTimer);
+  }
+
+  connectionCheckTimer = setInterval(() => {
+    if (!navigator.onLine) {
+      showOfflineScreen();
+    }
+  }, 10000);
+}
+
 async function loadApp() {
   try {
     const {
