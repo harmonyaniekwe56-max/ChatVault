@@ -519,10 +519,14 @@ async function loadFriendsList() {
     const name = document.createElement("strong");
     name.textContent = getDisplayName(friend);
 
-    const username = document.createElement("small");
-    username.textContent = "@" + friend.username;
+   const username = document.createElement("small");
+username.textContent = "@" + friend.username;
 
-    info.append(name, username);
+const presence = document.createElement("small");
+presence.className = "friend-presence";
+presence.textContent = getFriendPresence(friend);
+
+info.append(name, username, presence);
     card.append(avatar, info);
 
     card.addEventListener("click", () => {
