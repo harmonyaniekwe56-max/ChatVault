@@ -4,262 +4,285 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#171421">
   <title>ChatVault — Friends</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="app.css">
 </head>
+
 <body class="app-page">
 
-  <div class="app-layout">
+<div class="app-layout">
 
-    <aside class="sidebar">
-      <a href="friends.html" class="logo">
-        Chat<span>Vault</span>
-      </a>
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
 
-      <p class="sidebar-label">YOUR SPACE</p>
+    <a href="friends.html" class="logo">
+      Chat<span>Vault</span>
+    </a>
 
-      <nav class="sidebar-nav">
-        <button class="nav-item active" data-tab="friends">👥 Friends</button>
-        <button class="nav-item" data-tab="messages">💬 Messages</button>
-        <button class="nav-item" data-tab="stories">✨ Stories</button>
-        <button class="nav-item" data-tab="discover">🌍 Discover</button>
+    <p class="sidebar-label">YOUR SPACE</p>
 
-        <p class="sidebar-label">YOUR EXPERIENCES</p>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-tab="friends">👥 Friends</button>
+      <button class="nav-item" data-tab="messages">💬 Messages</button>
+      <button class="nav-item" data-tab="stories">✨ Stories</button>
+      <button class="nav-item" data-tab="discover">🌍 Discover</button>
 
-        <button class="nav-item" data-tab="memories">🖼️ Memory Lane</button>
-        <button class="nav-item" data-tab="capsules">⏳ Time Capsules</button>
-        <button class="nav-item" data-tab="canvas">🎨 Shared Canvas</button>
-        <button class="nav-item" data-tab="circles">🌙 Secret Circles</button>
+      <p class="sidebar-label">YOUR EXPERIENCES</p>
 
-        <p class="sidebar-label">PERSONAL</p>
+      <button class="nav-item" data-tab="memories">🖼️ Memory Lane</button>
+      <button class="nav-item" data-tab="capsules">⏳ Time Capsules</button>
+      <button class="nav-item" data-tab="canvas">🎨 Shared Canvas</button>
+      <button class="nav-item" data-tab="circles">🌙 Secret Circles</button>
 
-        <button class="nav-item" data-tab="mood">💜 Mood Messages</button>
-        <button class="nav-item" data-tab="settings">⚙️ Settings</button>
-      </nav>
+      <p class="sidebar-label">PERSONAL</p>
 
-      <div class="sidebar-bottom">
-        <div class="sidebar-profile">
-          <div class="profile-avatar" id="sidebarAvatar">C</div>
+      <button class="nav-item" data-tab="mood">💜 Mood Messages</button>
+      <button class="nav-item" data-tab="settings">⚙️ Settings</button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-profile">
+        <div class="profile-avatar" id="sidebarAvatar">C</div>
+        <div>
+          <strong id="sidebarName">Loading...</strong>
+          <small id="sidebarUsername">@username</small>
+        </div>
+      </div>
+
+      <button id="logoutButton" class="logout-btn">Log out</button>
+    </div>
+
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <header class="topbar">
+      <h2 id="pageTitle">Friends</h2>
+      <button id="appThemeToggle" class="theme-toggle">🌙</button>
+    </header>
+
+    <!-- FRIENDS -->
+    <section class="app-section active" id="friends">
+
+      <div class="friends-heading">
+        <div>
+          <p class="section-eyebrow">YOUR CHATVAULT COMMUNITY</p>
+          <h1>Your People 💜</h1>
+          <p>Find your people, catch up and make new connections.</p>
+        </div>
+
+        <button class="primary-button" id="findFriendsButton">
+          + Find Friends
+        </button>
+      </div>
+
+      <!-- SEARCH -->
+      <div class="friends-panel" id="peopleSearchPanel" hidden>
+        <div class="panel-heading">
           <div>
-            <strong id="sidebarName">Loading...</strong>
-            <small id="sidebarUsername">@username</small>
+            <h2>Find People 🔎</h2>
+            <p>Search ChatVault and meet new people.</p>
           </div>
         </div>
-        <button id="logoutButton" class="logout-btn">Log out</button>
-      </div>
-    </aside>
 
-    <main class="main-content">
-
-      <header class="topbar">
-        <h2 id="pageTitle">Friends</h2>
-        <button id="appThemeToggle" class="theme-toggle">🌙</button>
-      </header>
-
-      
-<section class="app-section active" id="friends">
-
-  <div class="friends-heading">
-    <div>
-      <p class="section-eyebrow">YOUR CHATVAULT COMMUNITY</p>
-      <h1>Your People 💜</h1>
-      <p>Find your people, catch up and make new connections.</p>
-    </div>
-    <button class="primary-button" id="findFriendsButton">
-      + Find Friends
-    </button>
-  </div>
-
- <div class="friends-panel" id="peopleSearchPanel" hidden>
-  <div class="panel-heading">
-    <div>
-      <h2>Find People 🔎</h2>
-      <p>Search ChatVault and meet new people.</p>
-    </div>
-  </div>
-
-
-<input
-  type="search"
-  id="friendSearch"
-  class="friend-search"
-  placeholder="Search by name or username..."
-  autocomplete="off"
->
-
-<div id="peopleSearchResults">
-  <p class="empty-hint">
-    Type a username or name to find people.
-  </p>
-</div>
-</div>
-  <div class="friends-panel">
-    <div class="panel-heading">
-      <div>
-        <h2>Online Now</h2>
-        <p>See which of your friends are around.</p>
-      </div>
-      <span class="online-indicator">● Live</span>
-    </div>
-    <div class="online-friends" id="onlineFriends">
-      <p class="empty-hint">Your online friends will appear here.</p>
-    </div>
-  </div>
-
- <div class="friends-panel">
-  <div class="panel-heading">
-    <div>
-      <h2>Friend Requests</h2>
-      <p>People who want to connect with you.</p>
-    </div>
-    <span class="count-badge" id="requestCount">0</span>
-  </div>
-
-  <div id="friendRequests">
-    <p class="empty-hint">No new friend requests yet.</p>
-  </div>
-</div>
-
-<div class="friends-panel">
-  <div class="panel-heading">
-    <div>
-      <h2>Sent Requests</h2>
-      <p>Requests you've sent that are still pending.</p>
-    </div>
-  </div>
-
-  <div id="outgoingFriendRequests">
-    <p class="empty-hint">No pending sent requests.</p>
-  </div>
-</div>
-  <div class="friends-panel">
-    <div class="panel-heading">
-      <div>
-        <h2>People You May Know</h2>
-        <p>Discover more people on ChatVault.</p>
-      </div>
-    </div>
-    <div class="people-grid" id="suggestedFriends">
-      <p class="empty-hint">Discovering people for you...</p>
-    </div>
-  </div>
-
-  <div class="friends-panel">
-    <div class="panel-heading">
-      <div>
-        <h2>Your Friends</h2>
-        <p>Your ChatVault connections.</p>
-      </div>
-      <span class="count-badge" id="friendsCount">0</span>
-    </div>
-    <div id="friendsList">
-      <p class="empty-hint">Your friends will appear here.</p>
-    </div>
-  </div>
-
-</section>
-
-<section class="app-section" id="messages">
-
-  <div class="chat-layout">
-
-    <div class="chat-heading">
-      <div>
-        <p class="section-eyebrow">YOUR PRIVATE SPACE</p>
-        <h1>Messages 💬</h1>
-        <p>Your conversations, all in one place.</p>
-      </div>
-    </div>
-
-    <div class="chat-empty" id="chatEmpty">
-      <div class="chat-empty-icon">💜</div>
-      <h2>Your conversations start here</h2>
-      <p>Choose a friend from your Friends list to begin chatting.</p>
-    </div>
-
-    <div class="private-chat" id="privateChat" hidden>
-
-      <div class="private-chat-header">
-        <button id="backToFriends">←</button>
-
-        <div class="chat-person-avatar" id="chatPersonAvatar">?</div>
-
-        <div class="chat-person-info">
-          <strong id="chatPersonName">Friend</strong>
-          <small id="chatPersonUsername">@username</small>
-        </div>
-
-        <div class="chat-call-actions">
-          <button title="Voice call" id="voiceCallButton">📞</button>
-          <button title="Video call" id="videoCallButton">📹</button>
-        </div>
-      </div>
-
-      <div class="chat-messages" id="chatMessages">
-        <p>Your private conversation will appear here.</p>
-      </div>
-
-      <form class="chat-input-area" id="messageForm">
         <input
-          type="text"
-          id="messageInput"
-          placeholder="Write a message..."
-          maxlength="5000"
-          required
+          type="search"
+          id="friendSearch"
+          class="friend-search"
+          placeholder="Search by name or username..."
+          autocomplete="off"
         >
-        <button type="submit">Send</button>
-      </form>
 
-    </div>
+        <div id="peopleSearchResults">
+          <p class="empty-hint">
+            Type a username or name to find people.
+          </p>
+        </div>
+      </div>
 
-  </div>
+      <!-- ONLINE FRIENDS -->
+      <div class="friends-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Online Now</h2>
+            <p>See which of your friends are around.</p>
+          </div>
+          <span class="online-indicator">● Live</span>
+        </div>
 
-</section>
-      <section class="app-section" id="stories">
-        <h1>Stories</h1>
-        <p>See moments shared by your friends.</p>
-      </section>
+        <div class="online-friends" id="onlineFriends">
+          <p class="empty-hint">Your online friends will appear here.</p>
+        </div>
+      </div>
 
-      <section class="app-section" id="discover">
-        <h1>Discover</h1>
-        <p>Explore public posts and creativity from ChatVault users.</p>
-      </section>
+      <!-- FRIEND REQUESTS -->
+      <div class="friends-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Friend Requests</h2>
+            <p>People who want to connect with you.</p>
+          </div>
+          <span class="count-badge" id="requestCount">0</span>
+        </div>
 
-      <section class="app-section" id="memories">
-        <h1>Memory Lane</h1>
-        <p>Revisit the moments you share with friends.</p>
-      </section>
+        <div id="friendRequests">
+          <p class="empty-hint">No new friend requests yet.</p>
+        </div>
+      </div>
 
-      <section class="app-section" id="capsules">
-        <h1>Time Capsules</h1>
-        <p>Save messages for the future.</p>
-      </section>
+      <!-- SENT REQUESTS -->
+      <div class="friends-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Sent Requests</h2>
+            <p>Requests you've sent that are still pending.</p>
+          </div>
+        </div>
 
-      <section class="app-section" id="canvas">
-        <h1>Shared Canvas</h1>
-        <p>Create something together.</p>
-      </section>
+        <div id="outgoingFriendRequests">
+          <p class="empty-hint">No pending sent requests.</p>
+        </div>
+      </div>
 
-      <section class="app-section" id="circles">
-        <h1>Secret Circles</h1>
-        <p>Your private communities.</p>
-      </section>
+      <!-- SUGGESTIONS -->
+      <div class="friends-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>People You May Know</h2>
+            <p>Discover more people on ChatVault.</p>
+          </div>
+        </div>
 
-      <section class="app-section" id="mood">
-        <h1>Mood Messages</h1>
-        <p>Let your mood shape your conversations.</p>
-      </section>
+        <div class="people-grid" id="suggestedFriends">
+          <p class="empty-hint">Discovering people for you...</p>
+        </div>
+      </div>
 
-      <section class="app-section" id="settings">
-        <h1>Settings</h1>
-        <p>Manage your profile and account.</p>
-      </section>
+      <!-- YOUR FRIENDS -->
+      <div class="friends-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Your Friends</h2>
+            <p>Your ChatVault connections.</p>
+          </div>
 
-    </main>
-  </div>
+          <span class="count-badge" id="friendsCount">0</span>
+        </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js"></script>
+        <div id="friendsList">
+          <p class="empty-hint">Your friends will appear here.</p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- MESSAGES -->
+    <section class="app-section" id="messages">
+
+      <div class="chat-layout">
+
+        <div class="chat-heading">
+          <div>
+            <p class="section-eyebrow">YOUR PRIVATE SPACE</p>
+            <h1>Messages 💬</h1>
+            <p>Your conversations, all in one place.</p>
+          </div>
+        </div>
+
+        <div class="chat-empty" id="chatEmpty">
+          <div class="chat-empty-icon">💜</div>
+          <h2>Your conversations start here</h2>
+          <p>Choose a friend from your Friends list to begin chatting.</p>
+        </div>
+
+        <div class="private-chat" id="privateChat" hidden>
+
+          <div class="private-chat-header">
+            <button id="backToFriends">←</button>
+
+            <div class="chat-person-avatar" id="chatPersonAvatar">?</div>
+
+            <div class="chat-person-info">
+              <strong id="chatPersonName">Friend</strong>
+              <small id="chatPersonUsername">@username</small>
+            </div>
+
+            <div class="chat-call-actions">
+              <button title="Voice call" id="voiceCallButton">📞</button>
+              <button title="Video call" id="videoCallButton">📹</button>
+            </div>
+          </div>
+
+          <div class="chat-messages" id="chatMessages">
+            <p>Your private conversation will appear here.</p>
+          </div>
+
+          <form class="chat-input-area" id="messageForm">
+            <input
+              type="text"
+              id="messageInput"
+              placeholder="Write a message..."
+              maxlength="5000"
+              required
+            >
+            <button type="submit">Send</button>
+          </form>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- OTHER SECTIONS -->
+    <section class="app-section" id="stories">
+      <h1>Stories ✨</h1>
+      <p>See moments shared by your friends.</p>
+    </section>
+
+    <section class="app-section" id="discover">
+      <h1>Discover 🌍</h1>
+      <p>Explore public posts and creativity from ChatVault users.</p>
+    </section>
+
+    <section class="app-section" id="memories">
+      <h1>Memory Lane 🖼️</h1>
+      <p>Revisit the moments you share with friends.</p>
+    </section>
+
+    <section class="app-section" id="capsules">
+      <h1>Time Capsules ⏳</h1>
+      <p>Save messages for the future.</p>
+    </section>
+
+    <section class="app-section" id="canvas">
+      <h1>Shared Canvas 🎨</h1>
+      <p>Create something together.</p>
+    </section>
+
+    <section class="app-section" id="circles">
+      <h1>Secret Circles 🌙</h1>
+      <p>Your private communities.</p>
+    </section>
+
+    <section class="app-section" id="mood">
+      <h1>Mood Messages 💜</h1>
+      <p>Let your mood shape your conversations.</p>
+    </section>
+
+    <section class="app-section" id="settings">
+      <h1>Settings ⚙️</h1>
+      <p>Manage your profile and account.</p>
+    </section>
+
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+
 </body>
 </html>
