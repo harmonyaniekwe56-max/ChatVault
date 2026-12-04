@@ -378,7 +378,8 @@ if (logoutButton) {
 
 if (presenceHeartbeat) clearInterval(presenceHeartbeat);
 if (friendsRefreshTimer) clearInterval(friendsRefreshTimer);
-
+if (presenceHeartbeat) clearInterval(presenceHeartbeat);
+if (friendsRefreshTimer) clearInterval(friendsRefreshTimer);
 const { error } = await supabaseClient.auth.signOut();
 
     if (error) {
