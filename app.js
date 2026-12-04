@@ -373,7 +373,7 @@ function hideOfflineScreen() {
     connectionOverlay.style.display = "none";
   }
 
-  connectionAvailable = true;
+  connectionAvailable = true; 
 }
 
 async function checkInternetConnection() {
