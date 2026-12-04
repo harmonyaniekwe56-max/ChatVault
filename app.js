@@ -260,123 +260,816 @@ function createConnectionOverlay() {
     </div>
   `;
 
+/* =========================================
+   CHATVAULT — OFFLINE ARCADE
+========================================= */
+
+let arcadeFrame = null;
+let arcadeGame = null;
+let arcadeScore = 0;
+let arcadeRunning = false;
+let arcadeLastTime = 0;
+let arcadeKeys = {};
+let arcadeSnakeTimer = 0;
+let arcadeGameOver = false;
+
+const ARCADE_WIDTH = 360;
+const ARCADE_HEIGHT = 420;
+
+function createConnectionOverlay() {
+  if (connectionOverlay) return;
+
+  connectionOverlay = document.createElement("div");
+  connectionOverlay.id = "connectionOverlay";
+
+  Object.assign(connectionOverlay.style, {
+    position: "fixed",
+    inset: "0",
+    zIndex: "99999",
+    background: "#171421",
+    display: "none",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "18px",
+    overflowY: "auto",
+    color: "white"
+  });
+
+  connectionOverlay.innerHTML = `
+    <div style="width:100%;max-width:520px;text-align:center">
+
+      <div style="font-size:38px">🌐</div>
+      <h2>You're offline</h2>
+
+      <p style="color:#c9bddc">
+        ChatVault needs internet to work.
+        Enjoy the Offline Arcade while you reconnect.
+      </p>
+
+      <p id="connectionStatusText" style="color:#c2a7f2">
+        Waiting for connection...
+      </p>
+
+      <div id="arcadeMenu">
+        <h2 style="color:#c2a7f2">🎮 Offline Arcade</h2>
+        <p>Choose a game to play.</p>
+
+        <div style="
+          display:grid;
+          grid-template-columns:repeat(2,minmax(0,1fr));
+          gap:12px;
+          margin:20px 0;
+        ">
+          <button class="arcade-choice" data-game="snake">🐍 Snake</button>
+          <button class="arcade-choice" data-game="blocks">🧩 Block Puzzle</button>
+          <button class="arcade-choice" data-game="space">🚀 Space Defender</button>
+          <button class="arcade-choice" data-game="runner">🏃 Endless Runner</button>
+        </div>
+      </div>
+
+      <div id="arcadePlay" style="display:none">
+
+        <h2 id="arcadeGameTitle" style="color:#c2a7f2"></h2>
+
+        <div style="
+          display:flex;
+          justify-content:space-between;
+          margin:12px 4px;
+          font-weight:bold;
+        ">
+          <span>Score: <span id="arcadeScore">0</span></span>
+          <span id="arcadeStatus">Playing</span>
+        </div>
+
+        <canvas id="arcadeCanvas"
+          width="360"
+          height="420"
+          style="
+            display:block;
+            width:100%;
+            max-width:360px;
+            margin:auto;
+            background:#211c30;
+            border:2px solid #8063ad;
+            border-radius:14px;
+            touch-action:none;
+          ">
+        </canvas>
+
+        <p id="arcadeInstructions"
+           style="color:#d0c5e8;font-size:13px">
+        </p>
+
+        <div style="
+          display:flex;
+          justify-content:center;
+          gap:8px;
+          flex-wrap:wrap;
+          margin-top:12px;
+        ">
+          <button id="arcadeRestart">↻ Restart</button>
+          <button id="arcadeBack">← Games</button>
+        </div>
+
+        <div id="arcadeTouchControls" style="
+          display:flex;
+          justify-content:center;
+          gap:12px;
+          margin-top:14px;
+          flex-wrap:wrap;
+        ">
+          <button data-control="left">◀</button>
+          <button data-control="up">▲</button>
+          <button data-control="down">▼</button>
+          <button data-control="right">▶</button>
+          <button data-control="fire">●</button>
+        </div>
+      </div>
+
+      <p style="font-size:12px;color:#a99bbf;margin-top:18px">
+        Your account and messages are not available offline.
+      </p>
+
+    </div>
+  `;
+
   document.body.appendChild(connectionOverlay);
 
-  const startButton = getElement("startMiniGame");
+  const style = document.createElement("style");
+  style.id = "arcadeStyles";
 
-  if (startButton) {
-    startButton.addEventListener("click", startMiniGame);
-  }
-
-  const star = getElement("starTarget");
-
-  if (star) {
-    star.addEventListener("click", catchStar);
-  }
-}
-
-function startMiniGame() {
-  clearInterval(miniGameTimer);
-
-  miniGameScore = 0;
-  miniGameTime = 30;
-
-  showMessage(getElement("gameScore"), "0");
-  showMessage(getElement("gameTime"), "30");
-
-  const instructions = getElement("gameInstructions");
-  const star = getElement("starTarget");
-  const startButton = getElement("startMiniGame");
-
-  if (!star || !instructions || !startButton) return;
-
-  instructions.style.display = "none";
-  star.style.display = "block";
-  startButton.disabled = true;
-  startButton.textContent = "Game Running...";
-
-  moveStar();
-
-  miniGameTimer = setInterval(() => {
-    miniGameTime--;
-
-    showMessage(getElement("gameTime"), String(miniGameTime));
-
-    if (miniGameTime <= 0) {
-      endMiniGame();
+  style.textContent = `
+    .arcade-choice,
+    #arcadeRestart,
+    #arcadeBack,
+    #arcadeTouchControls button {
+      border:0;
+      border-radius:12px;
+      padding:15px 10px;
+      background:#302644;
+      color:white;
+      font-weight:bold;
+      cursor:pointer;
+      font-size:14px;
     }
-  }, 1000);
+
+    .arcade-choice:hover,
+    #arcadeRestart:hover,
+    #arcadeBack:hover,
+    #arcadeTouchControls button:hover {
+      background:#9875df;
+    }
+
+    #arcadeRestart,
+    #arcadeBack {
+      padding:11px 18px;
+    }
+
+    #arcadeTouchControls button {
+      min-width:55px;
+      min-height:45px;
+      user-select:none;
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  connectionOverlay.querySelectorAll(".arcade-choice").forEach(button => {
+    button.addEventListener("click", () => {
+      startArcadeGame(button.dataset.game);
+    });
+  });
+
+  getElement("arcadeRestart").addEventListener("click", () => {
+    startArcadeGame(arcadeGame);
+  });
+
+  getElement("arcadeBack").addEventListener("click", showArcadeMenu);
+
+  connectionOverlay.querySelectorAll("[data-control]").forEach(button => {
+    button.addEventListener("pointerdown", event => {
+      event.preventDefault();
+      arcadeKeys[button.dataset.control] = true;
+    });
+
+    ["pointerup", "pointerleave", "pointercancel"].forEach(eventName => {
+      button.addEventListener(eventName, () => {
+        arcadeKeys[button.dataset.control] = false;
+      });
+    });
+  });
 }
 
-function moveStar() {
-  const area = getElement("gameArea");
-  const star = getElement("starTarget");
+/* =========================================
+   ARCADE NAVIGATION
+========================================= */
 
-  if (!area || !star) return;
+function showArcadeMenu() {
+  stopMiniGame();
 
-  const maxX = Math.max(0, area.clientWidth - 45);
-  const maxY = Math.max(0, area.clientHeight - 45);
-
-  star.style.left = Math.floor(Math.random() * maxX) + "px";
-  star.style.top = Math.floor(Math.random() * maxY) + "px";
-}
-
-function catchStar() {
-  if (miniGameTime <= 0) return;
-
-  miniGameScore++;
-
-  showMessage(
-    getElement("gameScore"),
-    String(miniGameScore)
-  );
-
-  moveStar();
-}
-
-function endMiniGame() {
-  clearInterval(miniGameTimer);
-  miniGameTimer = null;
-
-  const star = getElement("starTarget");
-  const instructions = getElement("gameInstructions");
-  const startButton = getElement("startMiniGame");
-
-  if (star) star.style.display = "none";
-
-  if (instructions) {
-    instructions.style.display = "flex";
-    instructions.textContent =
-      "Game over! You caught " + miniGameScore + " stars! ⭐";
-  }
-
-  if (startButton) {
-    startButton.disabled = false;
-    startButton.textContent = "Play Again";
-  }
+  getElement("arcadeMenu").style.display = "block";
+  getElement("arcadePlay").style.display = "none";
 }
 
 function stopMiniGame() {
-  clearInterval(miniGameTimer);
-  miniGameTimer = null;
-}
+  arcadeRunning = false;
 
-function showOfflineScreen() {
-  createConnectionOverlay();
-
-  connectionOverlay.style.display = "flex";
-  connectionAvailable = false;
-}
-
-function hideOfflineScreen() {
-  stopMiniGame();
-
-  if (connectionOverlay) {
-    connectionOverlay.style.display = "none";
+  if (arcadeFrame) {
+    cancelAnimationFrame(arcadeFrame);
+    arcadeFrame = null;
   }
 
-  connectionAvailable = true;
+  arcadeKeys = {};
 }
+
+function updateArcadeScore() {
+  const score = getElement("arcadeScore");
+  if (score) score.textContent = arcadeScore;
+}
+
+function finishArcadeGame() {
+  arcadeGameOver = true;
+  arcadeRunning = false;
+
+  const status = getElement("arcadeStatus");
+  if (status) status.textContent = "Game Over";
+}
+
+function startArcadeGame(game) {
+  stopMiniGame();
+
+  arcadeGame = game;
+  arcadeScore = 0;
+  arcadeGameOver = false;
+  arcadeRunning = true;
+  arcadeLastTime = 0;
+  arcadeSnakeTimer = 0;
+  arcadeKeys = {};
+
+  getElement("arcadeMenu").style.display = "none";
+  getElement("arcadePlay").style.display = "block";
+
+  const titles = {
+    snake: "🐍 Snake",
+    blocks: "🧩 Block Puzzle",
+    space: "🚀 Space Defender",
+    runner: "🏃 Endless Runner"
+  };
+
+  const instructions = {
+    snake: "Use arrow keys or the buttons to eat the food.",
+    blocks: "Use ← → to move, ↑ to rotate and ↓ to drop.",
+    space: "Use ← → to move and SPACE to shoot.",
+    runner: "Press SPACE or ▲ to jump over obstacles."
+  };
+
+  getElement("arcadeGameTitle").textContent = titles[game];
+  getElement("arcadeInstructions").textContent = instructions[game];
+  getElement("arcadeStatus").textContent = "Playing";
+
+  updateArcadeScore();
+
+  if (game === "snake") initSnake();
+  if (game === "blocks") initBlocks();
+  if (game === "space") initSpace();
+  if (game === "runner") initRunner();
+
+  arcadeFrame = requestAnimationFrame(arcadeLoop);
+}
+
+/* =========================================
+   CANVAS HELPERS
+========================================= */
+
+function arcadeCanvas() {
+  return getElement("arcadeCanvas");
+}
+
+function arcadeContext() {
+  return arcadeCanvas().getContext("2d");
+}
+
+function arcadeBackground(ctx) {
+  ctx.fillStyle = "#211c30";
+  ctx.fillRect(0, 0, ARCADE_WIDTH, ARCADE_HEIGHT);
+}
+
+function arcadeText(ctx, text, x, y, size = 20) {
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `bold ${size}px Arial`;
+  ctx.fillText(text, x, y);
+}
+
+/* =========================================
+   SNAKE
+========================================= */
+
+let snake = [];
+let snakeDirection = { x: 1, y: 0 };
+let snakeFood = {};
+
+function initSnake() {
+  snake = [
+    { x: 7, y: 8 },
+    { x: 6, y: 8 },
+    { x: 5, y: 8 }
+  ];
+
+  snakeDirection = { x: 1, y: 0 };
+  placeSnakeFood();
+}
+
+function placeSnakeFood() {
+  snakeFood = {
+    x: Math.floor(Math.random() * 17) + 1,
+    y: Math.floor(Math.random() * 17) + 1
+  };
+}
+
+function updateSnake(dt) {
+  arcadeSnakeTimer += dt;
+
+  if (arcadeSnakeTimer < 120) return;
+
+  arcadeSnakeTimer = 0;
+
+  if (arcadeKeys.left && snakeDirection.x !== 1)
+    snakeDirection = { x: -1, y: 0 };
+
+  if (arcadeKeys.right && snakeDirection.x !== -1)
+    snakeDirection = { x: 1, y: 0 };
+
+  if (arcadeKeys.up && snakeDirection.y !== 1)
+    snakeDirection = { x: 0, y: -1 };
+
+  if (arcadeKeys.down && snakeDirection.y !== -1)
+    snakeDirection = { x: 0, y: 1 };
+
+  const head = {
+    x: snake[0].x + snakeDirection.x,
+    y: snake[0].y + snakeDirection.y
+  };
+
+  if (
+    head.x < 0 || head.x >= 18 ||
+    head.y < 0 || head.y >= 18 ||
+    snake.some(part => part.x === head.x && part.y === head.y)
+  ) {
+    finishArcadeGame();
+    return;
+  }
+
+  snake.unshift(head);
+
+  if (head.x === snakeFood.x && head.y === snakeFood.y) {
+    arcadeScore += 10;
+    updateArcadeScore();
+    placeSnakeFood();
+  } else {
+    snake.pop();
+  }
+}
+
+function drawSnake(ctx) {
+  arcadeBackground(ctx);
+
+  ctx.fillStyle = "#ffcb65";
+  ctx.fillRect(snakeFood.x * 20, snakeFood.y * 20, 17, 17);
+
+  snake.forEach((part, index) => {
+    ctx.fillStyle = index === 0 ? "#c2a7f2" : "#9875df";
+    ctx.fillRect(part.x * 20, part.y * 20, 17, 17);
+  });
+}
+
+/* =========================================
+   BLOCK PUZZLE
+========================================= */
+
+let blockGrid = [];
+let fallingBlock = null;
+
+const blockShapes = [
+  [[1, 1, 1, 1]],
+  [[1, 1], [1, 1]],
+  [[0, 1, 0], [1, 1, 1]],
+  [[1, 0, 0], [1, 1, 1]],
+  [[0, 0, 1], [1, 1, 1]],
+  [[1, 1, 0], [0, 1, 1]]
+];
+
+function initBlocks() {
+  blockGrid = Array.from({ length: 20 }, () => Array(10).fill(0));
+  spawnBlock();
+}
+
+function spawnBlock() {
+  const shape = blockShapes[
+    Math.floor(Math.random() * blockShapes.length)
+  ].map(row => [...row]);
+
+  fallingBlock = {
+    shape,
+    x: 3,
+    y: 0,
+    timer: 0
+  };
+
+  if (blockCollision(0, 0, shape)) finishArcadeGame();
+}
+
+function blockCollision(dx, dy, shape = fallingBlock.shape) {
+  return shape.some((row, y) =>
+    row.some((cell, x) => {
+      if (!cell) return false;
+
+      const nx = fallingBlock.x + x + dx;
+      const ny = fallingBlock.y + y + dy;
+
+      return nx < 0 || nx >= 10 || ny >= 20 ||
+        (ny >= 0 && blockGrid[ny][nx]);
+    })
+  );
+}
+
+function rotateBlock(shape) {
+  return shape[0].map((_, index) =>
+    shape.map(row => row[index]).reverse()
+  );
+}
+
+function lockBlock() {
+  fallingBlock.shape.forEach((row, y) => {
+    row.forEach((cell, x) => {
+      if (cell) {
+        const gy = fallingBlock.y + y;
+        if (gy >= 0) blockGrid[gy][fallingBlock.x + x] = 1;
+      }
+    });
+  });
+
+  let cleared = 0;
+
+  blockGrid = blockGrid.filter(row => {
+    if (row.every(Boolean)) {
+      cleared++;
+      return false;
+    }
+    return true;
+  });
+
+  while (blockGrid.length < 20) {
+    blockGrid.unshift(Array(10).fill(0));
+  }
+
+  arcadeScore += cleared * 100;
+  updateArcadeScore();
+
+  spawnBlock();
+}
+
+function updateBlocks(dt) {
+  if (arcadeKeys.left) {
+    arcadeKeys.left = false;
+    if (!blockCollision(-1, 0)) fallingBlock.x--;
+  }
+
+  if (arcadeKeys.right) {
+    arcadeKeys.right = false;
+    if (!blockCollision(1, 0)) fallingBlock.x++;
+  }
+
+  if (arcadeKeys.up) {
+    arcadeKeys.up = false;
+    const rotated = rotateBlock(fallingBlock.shape);
+    if (!blockCollision(0, 0, rotated)) fallingBlock.shape = rotated;
+  }
+
+  if (arcadeKeys.down) {
+    arcadeKeys.down = false;
+    if (!blockCollision(0, 1)) fallingBlock.y++;
+  }
+
+  fallingBlock.timer += dt;
+
+  if (fallingBlock.timer > 550) {
+    fallingBlock.timer = 0;
+
+    if (!blockCollision(0, 1)) {
+      fallingBlock.y++;
+    } else {
+      lockBlock();
+    }
+  }
+}
+
+function drawBlocks(ctx) {
+  arcadeBackground(ctx);
+
+  const cell = 19;
+  const offsetX = 85;
+  const offsetY = 20;
+
+  ctx.strokeStyle = "#403653";
+
+  for (let y = 0; y < 20; y++) {
+    for (let x = 0; x < 10; x++) {
+      ctx.strokeRect(offsetX + x * cell, offsetY + y * cell, cell, cell);
+
+      if (blockGrid[y][x]) {
+        ctx.fillStyle = "#9875df";
+        ctx.fillRect(offsetX + x * cell + 1, offsetY + y * cell + 1, cell - 2, cell - 2);
+      }
+    }
+  }
+
+  fallingBlock.shape.forEach((row, y) => {
+    row.forEach((value, x) => {
+      if (value) {
+        ctx.fillStyle = "#c2a7f2";
+        ctx.fillRect(
+          offsetX + (fallingBlock.x + x) * cell + 1,
+          offsetY + (fallingBlock.y + y) * cell + 1,
+          cell - 2,
+          cell - 2
+        );
+      }
+    });
+  });
+}
+
+/* =========================================
+   SPACE DEFENDER
+========================================= */
+
+let spaceShip = {};
+let spaceBullets = [];
+let spaceEnemies = [];
+let spaceSpawnTimer = 0;
+
+function initSpace() {
+  spaceShip = { x: 165, y: 365 };
+  spaceBullets = [];
+  spaceEnemies = [];
+  spaceSpawnTimer = 0;
+}
+
+function updateSpace(dt) {
+  if (arcadeKeys.left) spaceShip.x -= 4;
+  if (arcadeKeys.right) spaceShip.x += 4;
+
+  spaceShip.x = Math.max(12, Math.min(320, spaceShip.x));
+
+  if (arcadeKeys.fire || arcadeKeys.space) {
+    if (!spaceBullets.length ||
+        spaceBullets[spaceBullets.length - 1].y < spaceShip.y - 45) {
+      spaceBullets.push({ x: spaceShip.x + 12, y: spaceShip.y });
+    }
+  }
+
+  spaceBullets.forEach(b => b.y -= 6);
+  spaceBullets = spaceBullets.filter(b => b.y > 0);
+
+  spaceSpawnTimer += dt;
+
+  if (spaceSpawnTimer > 1000) {
+    spaceSpawnTimer = 0;
+
+    spaceEnemies.push({
+      x: Math.random() * 320 + 10,
+      y: -20
+    });
+  }
+
+  spaceEnemies.forEach(enemy => enemy.y += 1.8);
+
+  spaceBullets.forEach(bullet => {
+    spaceEnemies.forEach(enemy => {
+      if (
+        Math.abs(bullet.x - enemy.x) < 18 &&
+        Math.abs(bullet.y - enemy.y) < 18 &&
+        !enemy.hit
+      ) {
+        enemy.hit = true;
+        bullet.y = -100;
+        arcadeScore += 10;
+        updateArcadeScore();
+      }
+    });
+  });
+
+  spaceEnemies = spaceEnemies.filter(enemy => {
+    if (enemy.hit) return false;
+
+    if (enemy.y > 390) {
+      finishArcadeGame();
+      return false;
+    }
+
+    return true;
+  });
+}
+
+function drawSpace(ctx) {
+  arcadeBackground(ctx);
+
+  ctx.fillStyle = "#c2a7f2";
+  ctx.beginPath();
+  ctx.moveTo(spaceShip.x, spaceShip.y);
+  ctx.lineTo(spaceShip.x + 24, spaceShip.y + 30);
+  ctx.lineTo(spaceShip.x - 24, spaceShip.y + 30);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#ffcf70";
+
+  spaceBullets.forEach(b => {
+    ctx.fillRect(b.x, b.y, 5, 12);
+  });
+
+  ctx.fillStyle = "#ff718c";
+
+  spaceEnemies.forEach(enemy => {
+    ctx.beginPath();
+    ctx.arc(enemy.x, enemy.y, 12, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+/* =========================================
+   ENDLESS RUNNER
+========================================= */
+
+let runner = {};
+let runnerObstacles = [];
+let runnerTimer = 0;
+
+function initRunner() {
+  runner = {
+    x: 65,
+    y: 335,
+    velocity: 0,
+    jumping: false
+  };
+
+  runnerObstacles = [];
+  runnerTimer = 0;
+}
+
+function updateRunner(dt) {
+  if ((arcadeKeys.up || arcadeKeys.space) && !runner.jumping) {
+    runner.velocity = -11;
+    runner.jumping = true;
+  }
+
+  runner.y += runner.velocity;
+  runner.velocity += 0.55;
+
+  if (runner.y >= 335) {
+    runner.y = 335;
+    runner.velocity = 0;
+    runner.jumping = false;
+  }
+
+  runnerTimer += dt;
+
+  if (runnerTimer > 1300) {
+    runnerTimer = 0;
+
+    runnerObstacles.push({
+      x: 370,
+      width: 22,
+      height: 35
+    });
+  }
+
+  runnerObstacles.forEach(obstacle => {
+    obstacle.x -= 4;
+  });
+
+  runnerObstacles = runnerObstacles.filter(obstacle => {
+    if (obstacle.x < -30) {
+      arcadeScore += 1;
+      updateArcadeScore();
+      return false;
+    }
+
+    const hit =
+      runner.x + 25 > obstacle.x &&
+      runner.x - 15 < obstacle.x + obstacle.width &&
+      runner.y + 25 > 380 - obstacle.height;
+
+    if (hit) finishArcadeGame();
+
+    return true;
+  });
+}
+
+function drawRunner(ctx) {
+  arcadeBackground(ctx);
+
+  ctx.fillStyle = "#a78be9";
+  ctx.fillRect(0, 380, 360, 3);
+
+  ctx.fillStyle = "#c2a7f2";
+  ctx.fillRect(runner.x, runner.y, 25, 40);
+
+  ctx.fillStyle = "#ff718c";
+
+  runnerObstacles.forEach(obstacle => {
+    ctx.fillRect(
+      obstacle.x,
+      380 - obstacle.height,
+      obstacle.width,
+      obstacle.height
+    );
+  });
+
+  arcadeText(ctx, "RUN!", 145, 70, 22);
+}
+
+/* =========================================
+   ARCADE GAME LOOP
+========================================= */
+
+function arcadeLoop(timestamp) {
+  if (!arcadeRunning) return;
+
+  const dt = Math.min(timestamp - (arcadeLastTime || timestamp), 50);
+  arcadeLastTime = timestamp;
+
+  const ctx = arcadeContext();
+
+  if (arcadeGame === "snake") {
+    updateSnake(dt);
+    drawSnake(ctx);
+  }
+
+  if (arcadeGame === "blocks") {
+    updateBlocks(dt);
+    drawBlocks(ctx);
+  }
+
+  if (arcadeGame === "space") {
+    updateSpace(dt);
+    drawSpace(ctx);
+  }
+
+  if (arcadeGame === "runner") {
+    updateRunner(dt);
+    drawRunner(ctx);
+  }
+
+  if (arcadeGameOver) {
+    ctx.fillStyle = "rgba(15,10,25,0.75)";
+    ctx.fillRect(0, 160, 360, 100);
+
+    arcadeText(ctx, "GAME OVER", 105, 205, 25);
+    arcadeText(ctx, "Score: " + arcadeScore, 125, 238, 18);
+  }
+
+  if (arcadeRunning) {
+    arcadeFrame = requestAnimationFrame(arcadeLoop);
+  }
+}
+
+/* =========================================
+   KEYBOARD CONTROLS
+========================================= */
+
+window.addEventListener("keydown", event => {
+  const key = event.key.toLowerCase();
+
+  if (
+    ["arrowup", "arrowdown", "arrowleft", "arrowright", " "]
+      .includes(key)
+  ) {
+    event.preventDefault();
+  }
+
+  if (key === "arrowleft" || key === "a") arcadeKeys.left = true;
+  if (key === "arrowright" || key === "d") arcadeKeys.right = true;
+  if (key === "arrowup" || key === "w") arcadeKeys.up = true;
+  if (key === "arrowdown" || key === "s") arcadeKeys.down = true;
+  if (key === " " || key === "enter") {
+    arcadeKeys.space = true;
+    arcadeKeys.fire = true;
+  }
+});
+
+window.addEventListener("keyup", event => {
+  const key = event.key.toLowerCase();
+
+  if (key === "arrowleft" || key === "a") arcadeKeys.left = false;
+  if (key === "arrowright" || key === "d") arcadeKeys.right = false;
+  if (key === "arrowup" || key === "w") arcadeKeys.up = false;
+  if (key === "arrowdown" || key === "s") arcadeKeys.down = false;
+
+  if (key === " " || key === "enter") {
+    arcadeKeys.space = false;
+    arcadeKeys.fire = false;
+  }
+});
 
 async function checkInternetConnection() {
   if (!navigator.onLine) {
