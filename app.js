@@ -137,54 +137,6 @@ let connectionCheckTimer = null;
 let connectionOverlay = null;
 let connectionAvailable = navigator.onLine;
 
-
-let miniGameTimer = null;
-let miniGameScore = 0;
-let miniGameTime = 30;
-
-function createConnectionOverlay() {
-  if (connectionOverlay) return;
-
-  connectionOverlay = document.createElement("div");
-  connectionOverlay.id = "connectionOverlay";
-
-  Object.assign(connectionOverlay.style, {
-    position: "fixed",
-    inset: "0",
-    zIndex: "99999",
-    background: "rgba(20, 17, 30, 0.97)",
-    display: "none",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: "20px",
-    overflowY: "auto",
-    color: "#ffffff"
-  });
-
-  connectionOverlay.innerHTML = `
-    <div style="width:100%;max-width:420px;text-align:center">
-
-      <div style="font-size:42px">🌐</div>
-
-      <h2>Connection lost</h2>
-
-      <p style="color:#d0c5e8;line-height:1.6">
-        ChatVault needs an internet connection.
-        Play a quick game while you wait!
-      </p>
-
-      <p id="connectionStatusText"
-         style="color:#c2a7f2">
-        Waiting for connection...
-      </p>
-
-      <div style="
-        background:#282238;
-        border:1px solid #574477;
-        border-radius:18px;
-        padding:20px;
-        margin-top:20px;
-      ">
 /* =========================================
    CHATVAULT — OFFLINE ARCADE
 ========================================= */
