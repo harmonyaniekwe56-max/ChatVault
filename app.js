@@ -194,6 +194,8 @@ async function loadApp() {
   }
 
   currentUser = session.user;
+await updateMyPresence(true);
+startPresenceHeartbeat();
 
   const { data: profile, error: profileError } =
     await supabaseClient
