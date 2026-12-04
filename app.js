@@ -137,6 +137,11 @@ let connectionCheckTimer = null;
 let connectionOverlay = null;
 let connectionAvailable = navigator.onLine;
 
+
+let miniGameTimer = null;
+let miniGameScore = 0;
+let miniGameTime = 30;
+
 function createConnectionOverlay() {
   if (connectionOverlay) return;
 
@@ -147,30 +152,213 @@ function createConnectionOverlay() {
     position: "fixed",
     inset: "0",
     zIndex: "99999",
-    background: "rgba(20, 17, 30, 0.94)",
+    background: "rgba(20, 17, 30, 0.97)",
     display: "none",
     alignItems: "center",
     justifyContent: "center",
-    padding: "24px",
-    textAlign: "center",
+    padding: "20px",
+    overflowY: "auto",
     color: "#ffffff"
   });
 
   connectionOverlay.innerHTML = `
-    <div style="max-width:360px">
-      <div style="font-size:48px;margin-bottom:16px">🌐</div>
-      <h2 style="margin-bottom:10px">Connection lost</h2>
-      <p style="line-height:1.6">
-        ChatVault requires an internet connection.
-        Please reconnect to continue using the app.
+    <div style="width:100%;max-width:420px;text-align:center">
+
+      <div style="font-size:42px">🌐</div>
+
+      <h2>Connection lost</h2>
+
+      <p style="color:#d0c5e8;line-height:1.6">
+        ChatVault needs an internet connection.
+        Play a quick game while you wait!
       </p>
-      <p id="connectionStatusText" style="color:#c2a7f2">
+
+      <p id="connectionStatusText"
+         style="color:#c2a7f2">
         Waiting for connection...
       </p>
+
+      <div style="
+        background:#282238;
+        border:1px solid #574477;
+        border-radius:18px;
+        padding:20px;
+        margin-top:20px;
+      ">
+
+        <h2 style="color:#c9adff;margin-top:0">
+          ⭐ Star Catcher
+        </h2>
+
+        <p style="color:#d0c5e8">
+          Catch as many stars as possible in 30 seconds!
+        </p>
+
+        <div style="
+          display:flex;
+          justify-content:space-around;
+          margin:15px 0;
+          font-weight:bold;
+        ">
+          <span>Score: <span id="gameScore">0</span></span>
+          <span>Time: <span id="gameTime">30</span>s</span>
+        </div>
+
+        <div id="gameArea" style="
+          position:relative;
+          height:190px;
+          background:#191526;
+          border:1px solid #8063ad;
+          border-radius:14px;
+          overflow:hidden;
+        ">
+          <button id="starTarget" style="
+            position:absolute;
+            display:none;
+            border:0;
+            background:transparent;
+            font-size:34px;
+            cursor:pointer;
+          ">⭐</button>
+
+          <p id="gameInstructions" style="
+            position:absolute;
+            inset:0;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            color:#c9bddc;
+          ">
+            Press Start Game to play!
+          </p>
+        </div>
+
+        <button id="startMiniGame" style="
+          margin-top:16px;
+          width:100%;
+          padding:13px;
+          border:0;
+          border-radius:10px;
+          background:#9875df;
+          color:white;
+          font-weight:bold;
+          cursor:pointer;
+        ">
+          Start Game
+        </button>
+
+      </div>
+
+      <p style="
+        font-size:12px;
+        color:#a99bbf;
+        margin-top:18px;
+      ">
+        Your ChatVault messages and account remain safe.
+      </p>
+
     </div>
   `;
 
   document.body.appendChild(connectionOverlay);
+
+  const startButton = getElement("startMiniGame");
+
+  if (startButton) {
+    startButton.addEventListener("click", startMiniGame);
+  }
+
+  const star = getElement("starTarget");
+
+  if (star) {
+    star.addEventListener("click", catchStar);
+  }
+}
+
+function startMiniGame() {
+  clearInterval(miniGameTimer);
+
+  miniGameScore = 0;
+  miniGameTime = 30;
+
+  showMessage(getElement("gameScore"), "0");
+  showMessage(getElement("gameTime"), "30");
+
+  const instructions = getElement("gameInstructions");
+  const star = getElement("starTarget");
+  const startButton = getElement("startMiniGame");
+
+  if (!star || !instructions || !startButton) return;
+
+  instructions.style.display = "none";
+  star.style.display = "block";
+  startButton.disabled = true;
+  startButton.textContent = "Game Running...";
+
+  moveStar();
+
+  miniGameTimer = setInterval(() => {
+    miniGameTime--;
+
+    showMessage(getElement("gameTime"), String(miniGameTime));
+
+    if (miniGameTime <= 0) {
+      endMiniGame();
+    }
+  }, 1000);
+}
+
+function moveStar() {
+  const area = getElement("gameArea");
+  const star = getElement("starTarget");
+
+  if (!area || !star) return;
+
+  const maxX = Math.max(0, area.clientWidth - 45);
+  const maxY = Math.max(0, area.clientHeight - 45);
+
+  star.style.left = Math.floor(Math.random() * maxX) + "px";
+  star.style.top = Math.floor(Math.random() * maxY) + "px";
+}
+
+function catchStar() {
+  if (miniGameTime <= 0) return;
+
+  miniGameScore++;
+
+  showMessage(
+    getElement("gameScore"),
+    String(miniGameScore)
+  );
+
+  moveStar();
+}
+
+function endMiniGame() {
+  clearInterval(miniGameTimer);
+  miniGameTimer = null;
+
+  const star = getElement("starTarget");
+  const instructions = getElement("gameInstructions");
+  const startButton = getElement("startMiniGame");
+
+  if (star) star.style.display = "none";
+
+  if (instructions) {
+    instructions.style.display = "flex";
+    instructions.textContent =
+      "Game over! You caught " + miniGameScore + " stars! ⭐";
+  }
+
+  if (startButton) {
+    startButton.disabled = false;
+    startButton.textContent = "Play Again";
+  }
+}
+
+function stopMiniGame() {
+  clearInterval(miniGameTimer);
+  miniGameTimer = null;
 }
 
 function showOfflineScreen() {
