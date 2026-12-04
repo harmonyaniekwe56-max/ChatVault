@@ -318,10 +318,20 @@ async function loadApp() {
     return;
   }
 
-  currentUser = session.user;
+currentUser = session.user;
+
+createConnectionOverlay();
+
+if (!navigator.onLine) {
+  showOfflineScreen();
+} else {
+  await checkInternetConnection();
+}
+
+startConnectionMonitor();
+
 await updateMyPresence(true);
 startPresenceHeartbeat();
-
   const { data: profile, error: profileError } =
     await supabaseClient
       .from("profiles")
