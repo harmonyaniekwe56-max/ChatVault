@@ -130,7 +130,8 @@ if (themeToggle) {
 let currentUser = null;
 let currentChatFriend = null;
 let chatSubscription = null;
-
+let presenceHeartbeat = null;
+let friendsRefreshTimer = null;
 async function loadApp() {
   const {
     data: { session },
