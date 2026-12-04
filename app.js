@@ -132,6 +132,131 @@ let currentChatFriend = null;
 let chatSubscription = null;
 let presenceHeartbeat = null;
 let friendsRefreshTimer = null;
+
+let connectionCheckTimer = null;
+let connectionOverlay = null;
+let connectionAvailable = navigator.onLine;
+
+function createConnectionOverlay() {
+  if (connectionOverlay) return;
+
+  connectionOverlay = document.createElement("div");
+  connectionOverlay.id = "connectionOverlay";
+
+  Object.assign(connectionOverlay.style, {
+    position: "fixed",
+    inset: "0",
+    zIndex: "99999",
+    background: "rgba(20, 17, 30, 0.94)",
+    display: "none",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "24px",
+    textAlign: "center",
+    color: "#ffffff"
+  });
+
+  connectionOverlay.innerHTML = `
+    <div style="max-width:360px">
+      <div style="font-size:48px;margin-bottom:16px">🌐</div>
+      <h2 style="margin-bottom:10px">Connection lost</h2>
+      <p style="line-height:1.6">
+        ChatVault requires an internet connection.
+        Please reconnect to continue using the app.
+      </p>
+      <p id="connectionStatusText" style="color:#c2a7f2">
+        Waiting for connection...
+      </p>
+    </div>
+  `;
+
+  document.body.appendChild(connectionOverlay);
+}
+
+function showOfflineScreen() {
+  createConnectionOverlay();
+
+  connectionOverlay.style.display = "flex";
+  connectionAvailable = false;
+}
+
+function hideOfflineScreen() {
+  if (connectionOverlay) {
+    connectionOverlay.style.display = "none";
+  }
+
+  connectionAvailable = true;
+}
+
+async function checkInternetConnection() {
+  if (!navigator.onLine) {
+    showOfflineScreen();
+    return false;
+  }
+
+  if (!currentUser) return false;
+
+  try {
+    const { error } = await supabaseClient
+      .from("profiles")
+      .select("id")
+      .eq("id", currentUser.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    const wasOffline = !connectionAvailable;
+
+    hideOfflineScreen();
+
+    if (wasOffline) {
+      await updateMyPresence(true);
+
+      await Promise.all([
+        loadFriendsList(),
+        loadFriendRequests(),
+        loadOutgoingFriendRequests(),
+        loadSuggestedFriends()
+      ]);
+
+      if (currentChatFriend) {
+        await loadChatMessages();
+        subscribeToChatMessages();
+      }
+    }
+
+    return true;
+  } catch (error) {
+    console.warn("Internet connection unavailable:", error.message);
+    showOfflineScreen();
+    return false;
+  }
+}
+
+window.addEventListener("offline", showOfflineScreen);
+
+window.addEventListener("online", async () => {
+  const statusText = getElement("connectionStatusText");
+
+  if (statusText) {
+    statusText.textContent = "Reconnecting...";
+  }
+
+  await checkInternetConnection();
+});
+
+function startConnectionMonitor() {
+  if (connectionCheckTimer) {
+    clearInterval(connectionCheckTimer);
+  }
+
+  connectionCheckTimer = setInterval(() => {
+    checkInternetConnection();
+  }, 20000);
+
+  checkInternetConnection();
+}
+
 async function updateMyPresence(isOnline) {
   if (!currentUser) return;
 
