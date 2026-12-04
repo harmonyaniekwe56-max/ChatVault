@@ -1092,62 +1092,69 @@ function getFriendPresence(friend) {
   return "⚪ Offline";
 }
 async function loadApp() {
-  const {
-    data: { session },
-    error
-  } = await supabaseClient.auth.getSession();
+  try {
+    const {
+      data: { session },
+      error
+    } = await supabaseClient.auth.getSession();
 
-  if (error || !session) {
-    window.location.href = "index.html";
-    return;
+    if (error || !session) {
+      window.location.href = "index.html";
+      return;
+    }
+
+    currentUser = session.user;
+
+    createConnectionOverlay();
+
+    if (!navigator.onLine) {
+      showOfflineScreen();
+    }
+
+    const { data: profile, error: profileError } =
+      await supabaseClient
+        .from("profiles")
+        .select("username, display_name")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+
+    if (profileError) {
+      console.error("Profile error:", profileError.message);
+    }
+
+    const username =
+      profile?.username ||
+      currentUser.user_metadata?.username ||
+      "New user";
+
+    const displayName =
+      profile?.display_name || username;
+
+    showMessage(getElement("sidebarName"), displayName);
+    showMessage(getElement("sidebarUsername"), "@" + username);
+    showMessage(
+      getElement("sidebarAvatar"),
+      displayName.charAt(0).toUpperCase()
+    );
+
+    startConnectionMonitor();
+
+    if (navigator.onLine) {
+      await Promise.all([
+        loadFriendsList(),
+        loadFriendRequests(),
+        loadOutgoingFriendRequests(),
+        loadSuggestedFriends()
+      ]);
+
+      await updateMyPresence(true);
+      startPresenceHeartbeat();
+    }
+
+  } catch (error) {
+    console.error("ChatVault startup error:", error);
   }
-
-currentUser = session.user;
-
-createConnectionOverlay();
-
-if (!navigator.onLine) {
-  showOfflineScreen();
-} else {
-  await checkInternetConnection();
 }
-
-startConnectionMonitor();
-
-await updateMyPresence(true);
-startPresenceHeartbeat();
-  const { data: profile, error: profileError } =
-    await supabaseClient
-      .from("profiles")
-      .select("username, display_name")
-      .eq("id", currentUser.id)
-      .maybeSingle();
-
-  if (profileError) {
-    console.error("Profile error:", profileError.message);
-  }
-
-  const username =
-    profile?.username ||
-    currentUser.user_metadata?.username ||
-    "New user";
-
-  const displayName =
-    profile?.display_name || username;
-
-  showMessage(getElement("sidebarName"), displayName);
-  showMessage(getElement("sidebarUsername"), "@" + username);
-  showMessage(getElement("sidebarAvatar"), displayName.charAt(0).toUpperCase());
-
-  // Load the existing app features after authentication.
-  await Promise.all([
-    loadFriendsList(),
-    loadFriendRequests(),
-    loadOutgoingFriendRequests(),
-    loadSuggestedFriends()
-  ]);
-}
-
 /* =========================================
    LOG OUT
 ========================================= */
