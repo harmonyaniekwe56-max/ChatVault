@@ -2031,3 +2031,135 @@ if (openStoryCreator) {
   });
 }
 
+
+/* =========================================
+   CHATVAULT — LOAD STORIES FEED
+========================================= */
+
+async function loadChatVaultStories() {
+  const myStories = document.getElementById("myStoryCard");
+  const friendsStories = document.getElementById("friendsStories");
+  const publicStories = document.getElementById("publicStories");
+
+  if (!myStories && !friendsStories && !publicStories) return;
+
+  const containers = [myStories, friendsStories, publicStories]
+    .filter(Boolean);
+
+  containers.forEach(container => {
+    container.innerHTML = "<p>Loading stories...</p>";
+  });
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "get_chatvault_stories"
+    );
+
+    if (error) throw error;
+
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    const currentUserId = userData.user?.id;
+
+    if (!currentUserId) {
+      throw new Error("Please sign in to view stories.");
+    }
+
+    myStories.innerHTML = "";
+    friendsStories.innerHTML = "";
+    publicStories.innerHTML = "";
+
+    const stories = data || [];
+
+    if (!stories.length) {
+      myStories.innerHTML =
+        '<p class="stories-empty">You have not posted a story yet.</p>';
+
+      friendsStories.innerHTML =
+        '<p class="stories-empty">Your friends have not posted stories yet.</p>';
+
+      publicStories.innerHTML =
+        '<p class="stories-empty">No public stories available yet.</p>';
+
+      return;
+    }
+
+    for (const story of stories) {
+      const { data: signedData, error: signedError } =
+        await supabaseClient.storage
+          .from("chatvault-stories")
+          .createSignedUrl(story.media_url, 3600);
+
+      if (signedError) {
+        console.error("Story media error:", signedError);
+        continue;
+      }
+
+      const card = document.createElement("div");
+      card.className = "story-feed-card";
+
+      const avatar = document.createElement("div");
+      avatar.className = "story-feed-avatar";
+
+      const media = document.createElement(
+        story.media_type === "video" ? "video" : "img"
+      );
+
+      media.src = signedData.signedUrl;
+
+      if (story.media_type === "video") {
+        media.muted = true;
+        media.playsInline = true;
+      }
+
+      avatar.appendChild(media);
+
+      const name = document.createElement("strong");
+      name.textContent =
+        story.user_id === currentUserId
+          ? "Your story"
+          : story.display_name || story.username || "ChatVault user";
+
+      card.append(avatar, name);
+
+      if (story.user_id === currentUserId) {
+        myStories.appendChild(card);
+      } else if (story.privacy === "everyone") {
+        publicStories.appendChild(card);
+      } else {
+        friendsStories.appendChild(card);
+      }
+    }
+
+    if (!myStories.children.length) {
+      myStories.innerHTML =
+        '<p class="stories-empty">You have not posted a story yet.</p>';
+    }
+
+    if (!friendsStories.children.length) {
+      friendsStories.innerHTML =
+        '<p class="stories-empty">Your friends have not posted stories yet.</p>';
+    }
+
+    if (!publicStories.children.length) {
+      publicStories.innerHTML =
+        '<p class="stories-empty">No public stories available yet.</p>';
+    }
+
+  } catch (error) {
+    console.error("Stories loading error:", error);
+
+    containers.forEach(container => {
+      container.innerHTML =
+        '<p class="stories-empty">Could not load stories. Please refresh.</p>';
+    });
+  }
+}
+
+/* Refresh the feed when the Stories section is opened */
+document.addEventListener("DOMContentLoaded", () => {
+  loadChatVaultStories();
+});
