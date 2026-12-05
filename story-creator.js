@@ -221,22 +221,107 @@ document.getElementById("captureCreatorPhoto")
 
 /* PUBLISH BUTTON */
 
+
 document.getElementById("publishCreatorStory")
-  ?.addEventListener("click", () => {
+  ?.addEventListener("click", async () => {
+    const publishButton = document.getElementById("publishCreatorStory");
+
     if (!selectedMedia) {
       statusText.textContent = "Choose or capture a photo or video first.";
       return;
     }
 
-    statusText.textContent =
-      "Your preview is ready. Permanent story publishing will be connected to Supabase next.";
+    if (typeof supabaseClient === "undefined") {
+      statusText.textContent = "Supabase is not connected. Please refresh.";
+      return;
+    }
+
+    publishButton.disabled = true;
+    statusText.textContent = "Publishing your story...";
+
+    let uploadedMediaPath = null;
+    let uploadedMusicPath = null;
+
+    try {
+      const { data: userData, error: userError } =
+        await supabaseClient.auth.getUser();
+
+      if (userError || !userData.user) {
+        throw new Error("Please sign in before publishing.");
+      }
+
+      const userId = userData.user.id;
+      const extension = selectedMedia.name.split(".").pop() || "jpg";
+      const mediaPath =
+        `${userId}/${Date.now()}.${extension}`;
+
+      const { error: uploadError } = await supabaseClient.storage
+        .from("chatvault-stories")
+        .upload(mediaPath, selectedMedia, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: selectedMedia.type
+        });
+
+      if (uploadError) throw uploadError;
+
+      uploadedMediaPath = mediaPath;
+
+      let musicPath = null;
+
+      if (musicInput?.files?.[0]) {
+        const musicFile = musicInput.files[0];
+        const musicExtension =
+          musicFile.name.split(".").pop() || "audio";
+
+        musicPath = `${userId}/music-${Date.now()}.${musicExtension}`;
+
+        const { error: musicError } = await supabaseClient.storage
+          .from("chatvault-stories")
+          .upload(musicPath, musicFile, {
+            upsert: false,
+            contentType: musicFile.type
+          });
+
+        if (musicError) throw musicError;
+
+        uploadedMusicPath = musicPath;
+      }
+
+      const { error: insertError } = await supabaseClient
+        .from("stories")
+        .insert({
+          user_id: userId,
+          media_url: mediaPath,
+          media_type: selectedMediaType,
+          caption: caption.value.trim(),
+          sticker: selectedSticker,
+          music_url: musicPath,
+          privacy: document.getElementById("creatorPrivacy").value
+        });
+
+      if (insertError) throw insertError;
+
+      statusText.textContent = "Your story has been published! 💜";
+
+    } catch (error) {
+      console.error("Story publishing error:", error);
+
+      if (uploadedMediaPath) {
+        await supabaseClient.storage
+          .from("chatvault-stories")
+          .remove([uploadedMediaPath]);
+      }
+
+      if (uploadedMusicPath) {
+        await supabaseClient.storage
+          .from("chatvault-stories")
+          .remove([uploadedMusicPath]);
+      }
+
+      statusText.textContent = error.message || "Could not publish your story.";
+    } finally {
+      publishButton.disabled = false;
+    }
   });
 
-/* CLEAN UP WHEN LEAVING */
-
-window.addEventListener("pagehide", () => {
-  closeCamera();
-
-  if (mediaPreviewUrl) URL.revokeObjectURL(mediaPreviewUrl);
-  if (musicPreviewUrl) URL.revokeObjectURL(musicPreviewUrl);
-});
