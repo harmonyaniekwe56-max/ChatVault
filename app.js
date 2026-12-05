@@ -2019,3 +2019,15 @@ loadApp().catch(error => {
   console.error("ChatVault startup error:", error);
 });
 
+/* =====================================
+   OPEN STORY CREATOR
+===================================== */
+
+const openStoryCreator = getElement("openStoryCreator");
+
+if (openStoryCreator) {
+  openStoryCreator.addEventListener("click", () => {
+    window.location.href = "story-creator.html";
+  });
+}
+
