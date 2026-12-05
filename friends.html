@@ -179,23 +179,50 @@
 
     </section>
 
-    <!-- MESSAGES -->
-    <section class="app-section" id="messages">
+<!-- MESSAGES -->
+<section class="app-section" id="messages">
 
-      <div class="chat-layout">
+  <div class="chat-layout">
 
-        <div class="chat-heading">
-          <div>
-            <p class="section-eyebrow">YOUR PRIVATE SPACE</p>
-            <h1>Messages 💬</h1>
-            <p>Your conversations, all in one place.</p>
-          </div>
+    <div class="chat-heading">
+      <div>
+        <p class="section-eyebrow">YOUR PRIVATE SPACE</p>
+        <h1>Messages 💬</h1>
+        <p>Your conversations, all in one place.</p>
+      </div>
+    </div>
+
+    <div class="messages-workspace">
+
+      <!-- CONVERSATION LIST -->
+      <aside class="conversation-sidebar">
+
+        <div class="conversation-title">
+          <h2>Chats</h2>
+          <span>💬</span>
         </div>
+
+        <input
+          type="search"
+          id="conversationSearch"
+          class="friend-search"
+          placeholder="Search conversations..."
+          autocomplete="off"
+        >
+
+        <div id="conversationList">
+          <p class="empty-hint">Loading your conversations...</p>
+        </div>
+
+      </aside>
+
+      <!-- CHAT AREA -->
+      <div class="conversation-main">
 
         <div class="chat-empty" id="chatEmpty">
           <div class="chat-empty-icon">💜</div>
           <h2>Your conversations start here</h2>
-          <p>Choose a friend from your Friends list to begin chatting.</p>
+          <p>Select a friend from your conversation list to begin chatting.</p>
         </div>
 
         <div class="private-chat" id="privateChat" hidden>
@@ -221,6 +248,7 @@
           </div>
 
           <form class="chat-input-area" id="messageForm">
+
             <input
               type="text"
               id="messageInput"
@@ -228,14 +256,20 @@
               maxlength="5000"
               required
             >
+
             <button type="submit">Send</button>
+
           </form>
 
         </div>
 
       </div>
 
-    </section>
+    </div>
+
+  </div>
+
+</section>
 
     <!-- OTHER SECTIONS -->
     <section class="app-section" id="stories">
