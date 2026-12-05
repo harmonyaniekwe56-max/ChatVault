@@ -2163,3 +2163,401 @@ async function loadChatVaultStories() {
 document.addEventListener("DOMContentLoaded", () => {
   loadChatVaultStories();
 });
+
+/* =========================================
+   CHATVAULT — STORIES FEED AND VIEWER
+========================================= */
+
+let chatVaultStories = [];
+let currentStoryIndex = 0;
+let storyTimer = null;
+let storyStartedAt = 0;
+let storyElapsed = 0;
+let storyDuration = 5000;
+
+const STORY_BUCKET = "chatvault-stories";
+
+async function loadChatVaultStories() {
+  const myStories = document.getElementById("myStoryCard");
+  const friendsStories = document.getElementById("friendsStories");
+  const publicStories = document.getElementById("publicStories");
+
+  if (!myStories || !friendsStories || !publicStories) return;
+
+  myStories.innerHTML = '<p class="stories-empty">Loading...</p>';
+  friendsStories.innerHTML = '<p class="stories-empty">Loading...</p>';
+  publicStories.innerHTML = '<p class="stories-empty">Loading...</p>';
+
+  try {
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    const currentUserId = userData.user?.id;
+
+    if (!currentUserId) {
+      throw new Error("Please sign in to view stories.");
+    }
+
+    const { data, error } = await supabaseClient.rpc(
+      "get_chatvault_stories"
+    );
+
+    if (error) throw error;
+
+    chatVaultStories = [];
+
+    for (const story of data || []) {
+      const { data: mediaData, error: mediaError } =
+        await supabaseClient.storage
+          .from(STORY_BUCKET)
+          .createSignedUrl(story.media_url, 3600);
+
+      if (mediaError) {
+        console.error("Story media error:", mediaError);
+        continue;
+      }
+
+      let musicSignedUrl = null;
+
+      if (story.music_url) {
+        const { data: musicData, error: musicError } =
+          await supabaseClient.storage
+            .from(STORY_BUCKET)
+            .createSignedUrl(story.music_url, 3600);
+
+        if (!musicError) {
+          musicSignedUrl = musicData.signedUrl;
+        }
+      }
+
+      chatVaultStories.push({
+        ...story,
+        signedMediaUrl: mediaData.signedUrl,
+        signedMusicUrl: musicSignedUrl
+      });
+    }
+
+    myStories.innerHTML = "";
+    friendsStories.innerHTML = "";
+    publicStories.innerHTML = "";
+
+    chatVaultStories.forEach((story, index) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "story-feed-card";
+
+      const avatar = document.createElement("div");
+      avatar.className = "story-feed-avatar";
+
+      const media = document.createElement(
+        story.media_type === "video" ? "video" : "img"
+      );
+
+      media.src = story.signedMediaUrl;
+
+      if (story.media_type === "video") {
+        media.muted = true;
+        media.playsInline = true;
+        media.preload = "metadata";
+      } else {
+        media.alt = "Story preview";
+      }
+
+      avatar.appendChild(media);
+
+      const name = document.createElement("strong");
+
+      name.textContent =
+        story.user_id === currentUserId
+          ? "Your story"
+          : story.display_name || story.username || "ChatVault user";
+
+      card.append(avatar, name);
+
+      card.addEventListener("click", () => {
+        openChatVaultStory(index);
+      });
+
+      if (story.user_id === currentUserId) {
+        myStories.appendChild(card);
+      } else if (story.privacy === "everyone") {
+        publicStories.appendChild(card);
+      } else {
+        friendsStories.appendChild(card);
+      }
+    });
+
+    if (!myStories.children.length) {
+      myStories.innerHTML =
+        '<p class="stories-empty">You have not posted a story yet.</p>';
+    }
+
+    if (!friendsStories.children.length) {
+      friendsStories.innerHTML =
+        '<p class="stories-empty">Your friends have not posted stories yet.</p>';
+    }
+
+    if (!publicStories.children.length) {
+      publicStories.innerHTML =
+        '<p class="stories-empty">No public stories available yet.</p>';
+    }
+
+  } catch (error) {
+    console.error("Stories loading error:", error);
+
+    myStories.innerHTML =
+      '<p class="stories-empty">Could not load stories.</p>';
+
+    friendsStories.innerHTML =
+      '<p class="stories-empty">Could not load stories.</p>';
+
+    publicStories.innerHTML =
+      '<p class="stories-empty">Could not load stories.</p>';
+  }
+}
+
+/* OPEN A STORY */
+
+function openChatVaultStory(index) {
+  if (index < 0 || index >= chatVaultStories.length) return;
+
+  currentStoryIndex = index;
+
+  const viewer = document.getElementById("storyViewer");
+
+  if (!viewer) return;
+
+  viewer.hidden = false;
+  document.body.style.overflow = "hidden";
+
+  showChatVaultStory();
+}
+
+/* DISPLAY THE CURRENT STORY */
+
+function showChatVaultStory() {
+  clearInterval(storyTimer);
+
+  const story = chatVaultStories[currentStoryIndex];
+
+  if (!story) {
+    closeChatVaultStory();
+    return;
+  }
+
+  const mediaContainer =
+    document.getElementById("storyViewerMedia");
+
+  const name =
+    document.getElementById("storyViewerName");
+
+  const time =
+    document.getElementById("storyViewerTime");
+
+  const caption =
+    document.getElementById("storyViewerCaption");
+
+  const sticker =
+    document.getElementById("storyViewerSticker");
+
+  const music =
+    document.getElementById("storyViewerMusic");
+
+  const progress =
+    document.getElementById("storyProgressBars");
+
+  mediaContainer.innerHTML = "";
+
+  name.textContent =
+    story.display_name || story.username || "ChatVault user";
+
+  time.textContent =
+    new Date(story.created_at).toLocaleString();
+
+  caption.textContent = story.caption || "";
+  sticker.textContent = story.sticker || "";
+
+  progress.innerHTML = "";
+
+  chatVaultStories.forEach((item, index) => {
+    const segment = document.createElement("div");
+    segment.className = "story-progress-segment";
+
+    const fill = document.createElement("div");
+    fill.className = "story-progress-fill";
+
+    if (index < currentStoryIndex) {
+      fill.style.width = "100%";
+    }
+
+    segment.appendChild(fill);
+    progress.appendChild(segment);
+  });
+
+  const currentFill =
+    progress.children[currentStoryIndex]?.firstElementChild;
+
+  const media = document.createElement(
+    story.media_type === "video" ? "video" : "img"
+  );
+
+  media.src = story.signedMediaUrl;
+
+  if (story.media_type === "video") {
+    media.controls = true;
+    media.autoplay = true;
+    media.playsInline = true;
+
+    media.addEventListener("ended", nextChatVaultStory);
+
+    media.addEventListener("timeupdate", () => {
+      if (media.duration && currentFill) {
+        const percentage =
+          (media.currentTime / media.duration) * 100;
+
+        currentFill.style.width =
+          `${Math.min(percentage, 100)}%`;
+      }
+    });
+
+    media.addEventListener("loadedmetadata", () => {
+      media.play().catch(() => {
+        console.log("Video playback requires user interaction.");
+      });
+    });
+
+  } else {
+    media.alt = "ChatVault story";
+  }
+
+  mediaContainer.appendChild(media);
+
+  if (story.music_url && story.signedMusicUrl) {
+    music.src = story.signedMusicUrl;
+    music.hidden = false;
+    music.currentTime = 0;
+  } else {
+    music.pause();
+    music.removeAttribute("src");
+    music.hidden = true;
+  }
+
+  if (story.media_type === "image") {
+    storyDuration = 5000;
+    storyStartedAt = Date.now();
+    storyElapsed = 0;
+
+    storyTimer = setInterval(() => {
+      storyElapsed = Date.now() - storyStartedAt;
+
+      const percentage =
+        Math.min((storyElapsed / storyDuration) * 100, 100);
+
+      if (currentFill) {
+        currentFill.style.width = `${percentage}%`;
+      }
+
+      if (storyElapsed >= storyDuration) {
+        nextChatVaultStory();
+      }
+    }, 50);
+  }
+}
+
+/* NEXT STORY */
+
+function nextChatVaultStory() {
+  clearInterval(storyTimer);
+
+  if (currentStoryIndex < chatVaultStories.length - 1) {
+    currentStoryIndex++;
+    showChatVaultStory();
+  } else {
+    closeChatVaultStory();
+  }
+}
+
+/* PREVIOUS STORY */
+
+function previousChatVaultStory() {
+  clearInterval(storyTimer);
+
+  if (currentStoryIndex > 0) {
+    currentStoryIndex--;
+    showChatVaultStory();
+  } else {
+    showChatVaultStory();
+  }
+}
+
+/* CLOSE VIEWER */
+
+function closeChatVaultStory() {
+  clearInterval(storyTimer);
+
+  const viewer = document.getElementById("storyViewer");
+  const mediaContainer =
+    document.getElementById("storyViewerMedia");
+  const music =
+    document.getElementById("storyViewerMusic");
+
+  if (mediaContainer) {
+    mediaContainer.querySelectorAll("video").forEach(video => {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    });
+
+    mediaContainer.innerHTML = "";
+  }
+
+  if (music) {
+    music.pause();
+    music.removeAttribute("src");
+    music.load();
+    music.hidden = true;
+  }
+
+  if (viewer) viewer.hidden = true;
+
+  document.body.style.overflow = "";
+}
+
+/* VIEWER BUTTONS */
+
+document.getElementById("closeStoryViewer")
+  ?.addEventListener("click", closeChatVaultStory);
+
+document.getElementById("nextStory")
+  ?.addEventListener("click", nextChatVaultStory);
+
+document.getElementById("previousStory")
+  ?.addEventListener("click", previousChatVaultStory);
+
+/* KEYBOARD NAVIGATION */
+
+document.addEventListener("keydown", event => {
+  const viewer = document.getElementById("storyViewer");
+
+  if (!viewer || viewer.hidden) return;
+
+  if (event.key === "Escape") {
+    closeChatVaultStory();
+  }
+
+  if (event.key === "ArrowRight") {
+    nextChatVaultStory();
+  }
+
+  if (event.key === "ArrowLeft") {
+    previousChatVaultStory();
+  }
+});
+
+/* LOAD STORIES WHEN THE PAGE IS READY */
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadChatVaultStories();
+});
