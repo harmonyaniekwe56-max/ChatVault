@@ -1332,6 +1332,10 @@ async function loadFriendRequests() {
   }
 
   const requests = data || [];
+   const { data: userData } = await supabaseClient.auth.getUser();
+
+console.log("CURRENT LOGGED-IN USER:", userData.user?.id);
+console.log("INCOMING FRIEND REQUESTS:", data);
 
   showMessage(count, String(requests.length));
   container.replaceChildren();
