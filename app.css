@@ -1083,3 +1083,179 @@ button:disabled {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* =========================================
+   CHATVAULT FULL-SCREEN STORY VIEWER
+========================================= */
+
+.story-viewer[hidden] {
+  display: none !important;
+}
+
+.story-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #100d18;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.story-viewer-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  padding: 18px;
+  background: linear-gradient(
+    to bottom,
+    rgba(0,0,0,.7),
+    transparent
+  );
+}
+
+.story-progress-bars {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 16px;
+}
+
+.story-progress-segment {
+  height: 4px;
+  flex: 1;
+  background: rgba(255,255,255,.35);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.story-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: white;
+  border-radius: 10px;
+}
+
+.story-viewer-user {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.story-viewer-user span {
+  color: rgba(255,255,255,.7);
+  font-size: 11px;
+}
+
+.story-close-button {
+  position: absolute;
+  right: 18px;
+  top: 54px;
+  border: none;
+  background: rgba(255,255,255,.15);
+  color: white;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.story-viewer-media {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.story-viewer-media img,
+.story-viewer-media video {
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.story-viewer-caption {
+  position: absolute;
+  bottom: 35px;
+  left: 20px;
+  right: 20px;
+  z-index: 4;
+  text-align: center;
+  text-shadow: 0 2px 8px #000;
+  pointer-events: none;
+}
+
+.story-viewer-caption p {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.story-viewer-caption span {
+  font-size: 25px;
+}
+
+.story-navigation {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0,0,0,.3);
+  color: white;
+  width: 42px;
+  height: 42px;
+  font-size: 30px;
+  cursor: pointer;
+}
+
+.story-previous {
+  left: 12px;
+}
+
+.story-next {
+  right: 12px;
+}
+
+#storyViewerMusic {
+  position: absolute;
+  bottom: 95px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(85%, 350px);
+  z-index: 5;
+}
+
+.story-feed-card {
+  cursor: pointer;
+  transition: transform .2s ease;
+}
+
+.story-feed-card:hover {
+  transform: translateY(-3px);
+}
+
+@media (max-width: 600px) {
+  .story-viewer-top {
+    padding: 14px;
+  }
+
+  .story-navigation {
+    width: 34px;
+    height: 34px;
+    font-size: 25px;
+  }
+
+  .story-viewer-caption {
+    bottom: 25px;
+  }
+}
+
