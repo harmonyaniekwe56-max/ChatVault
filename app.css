@@ -1259,3 +1259,44 @@ button:disabled {
   }
 }
 
+
+/* STORY REACTIONS */
+
+.story-reaction-area {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  z-index: 8;
+  text-align: center;
+  padding: 10px;
+}
+
+.story-reaction-options {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.story-reaction-options button {
+  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(30,20,45,.85);
+  border-radius: 50%;
+  width: 45px;
+  height: 45px;
+  font-size: 23px;
+  cursor: pointer;
+  transition: transform .2s;
+}
+
+.story-reaction-options button:hover {
+  transform: scale(1.2);
+}
+
+#storyReactionStatus,
+#storyReactionSummary {
+  color: white;
+  font-size: 12px;
+  margin-top: 6px;
+  text-shadow: 0 1px 5px black;
+}
