@@ -1321,7 +1321,7 @@ async function loadFriendRequests() {
 
   if (!container) return;
 
-  const { data, error } = await supabaseClient.rpc(
+  const { data, error } = await supabaseClient.rpc( 
     "get_incoming_friend_requests"
   );
 
