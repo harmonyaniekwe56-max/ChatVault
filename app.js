@@ -1018,18 +1018,6 @@ async function checkInternetConnection() {
   }
 }
 
-window.addEventListener("offline", showOfflineScreen);
-
-window.addEventListener("online", async () => {
-  const statusText = getElement("connectionStatusText");
-
-  if (statusText) {
-    statusText.textContent = "Reconnecting...";
-  }
-
-  await checkInternetConnection();
-});
-
 window.addEventListener("offline", () => {
   showOfflineScreen();
 });
@@ -1037,23 +1025,22 @@ window.addEventListener("offline", () => {
 window.addEventListener("online", async () => {
   const isConnected = await checkInternetConnection();
 
-  if (isConnected) {
-    await updateMyPresence(true);
+  if (!isConnected) return;
 
-    await Promise.all([
-      loadFriendsList(),
-      loadFriendRequests(),
-      loadOutgoingFriendRequests(),
-      loadSuggestedFriends()
-    ]);
+  await Promise.all([
+    loadFriendsList(),
+    loadFriendRequests(),
+    loadOutgoingFriendRequests(),
+    loadSuggestedFriends()
+  ]);
 
-    if (currentChatFriend) {
-      await loadChatMessages();
-      subscribeToChatMessages();
-    }
+  await updateMyPresence(true);
+
+  if (currentChatFriend) {
+    await loadChatMessages();
+    subscribeToChatMessages();
   }
 });
-
 async function updateMyPresence(isOnline) {
   if (!currentUser) return;
 
