@@ -321,6 +321,40 @@
 
 </section>
 
+<!-- CHATVAULT FULL-SCREEN STORY VIEWER -->
+<div id="storyViewer" class="story-viewer" hidden>
+  <div class="story-viewer-top">
+    <div id="storyProgressBars" class="story-progress-bars"></div>
+
+    <div class="story-viewer-user">
+      <strong id="storyViewerName">ChatVault User</strong>
+      <span id="storyViewerTime"></span>
+    </div>
+
+    <button type="button" id="closeStoryViewer"
+      class="story-close-button" aria-label="Close story">
+      ✕
+    </button>
+  </div>
+
+  <button type="button" id="previousStory"
+    class="story-navigation story-previous"
+    aria-label="Previous story">‹</button>
+
+  <div id="storyViewerMedia" class="story-viewer-media"></div>
+
+  <div class="story-viewer-caption">
+    <p id="storyViewerCaption"></p>
+    <span id="storyViewerSticker"></span>
+  </div>
+
+  <audio id="storyViewerMusic" controls hidden></audio>
+
+  <button type="button" id="nextStory"
+    class="story-navigation story-next"
+    aria-label="Next story">›</button>
+</div>
+
   </main>
 </div>
 
