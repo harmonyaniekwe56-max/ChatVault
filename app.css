@@ -750,3 +750,64 @@ button:disabled {
     padding: 11px 14px;
   }
 }
+
+/* FRIEND CARD ACTIONS */
+
+.friend-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.friend-actions button {
+  border: 0;
+  border-radius: 9px;
+  padding: 9px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.friend-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.friend-open-chat {
+  cursor: pointer;
+}
+
+.friend-open-chat:hover {
+  transform: translateY(-2px);
+}
+
+.online-friends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.online-friends .friend-card {
+  flex: 1 1 220px;
+}
+
+.friend-presence.online {
+  color: #20ad75;
+}
+
+.friend-presence.offline {
+  color: #8b8498;
+}
+
+@media (max-width: 600px) {
+  .friend-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .friend-actions button {
+    flex: 1;
+  }
+}
