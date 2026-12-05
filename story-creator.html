@@ -1,0 +1,245 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChatVault — Create Story</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    .creator-page {
+      max-width: 1050px;
+      margin: auto;
+      padding: 25px;
+    }
+
+    .creator-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    .creator-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 25px;
+    }
+
+    .creator-preview {
+      min-height: 520px;
+      background: #171321;
+      border-radius: 20px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      color: white;
+      position: relative;
+    }
+
+    .creator-preview img,
+    .creator-preview video {
+      width: 100%;
+      max-height: 650px;
+      object-fit: contain;
+    }
+
+    .creator-placeholder {
+      text-align: center;
+      color: #d8cbea;
+    }
+
+    .creator-placeholder span {
+      font-size: 55px;
+    }
+
+    .creator-controls {
+      background: var(--card-bg, white);
+      border: 1px solid var(--border, #e9e2f3);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .creator-controls label {
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .creator-controls input,
+    .creator-controls textarea,
+    .creator-controls select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border, #e9e2f3);
+      border-radius: 10px;
+      background: var(--bg, #f7f5fc);
+      color: var(--text);
+      font: inherit;
+    }
+
+    .creator-controls textarea {
+      min-height: 85px;
+      resize: vertical;
+    }
+
+    .creator-action {
+      padding: 12px;
+      border: 1px solid var(--border, #e9e2f3);
+      border-radius: 10px;
+      background: var(--primary-light, #eee7fc);
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .creator-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .creator-buttons label {
+      cursor: pointer;
+    }
+
+    .creator-buttons .creator-action {
+      flex: 1;
+      text-align: center;
+    }
+
+    .creator-caption-preview {
+      position: absolute;
+      bottom: 20px;
+      left: 15px;
+      right: 15px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+      color: white;
+      text-shadow: 0 2px 5px black;
+      overflow-wrap: anywhere;
+      pointer-events: none;
+    }
+
+    .creator-preview {
+      position: relative;
+    }
+
+    @media(max-width: 760px) {
+      .creator-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .creator-preview {
+        min-height: 430px;
+      }
+    }
+  </style>
+</head>
+
+<body class="app-page">
+
+  <main class="creator-page">
+
+    <header class="creator-header">
+      <div>
+        <h1>Create Story ✨</h1>
+        <p>Make this moment yours.</p>
+      </div>
+
+      <button class="creator-action" id="exitCreator">
+        ← Back
+      </button>
+    </header>
+
+    <div class="creator-layout">
+
+      <section class="creator-preview" id="creatorPreview">
+        <div class="creator-placeholder" id="creatorPlaceholder">
+          <span>✨</span>
+          <p>Your story will appear here.</p>
+        </div>
+
+        <div class="creator-caption-preview"
+          id="creatorCaptionPreview"></div>
+      </section>
+
+      <section class="creator-controls">
+
+        <h2>Story Studio</h2>
+
+        <label>Choose a photo</label>
+        <input type="file" id="creatorPhoto" accept="image/*">
+
+        <label>Choose a video</label>
+        <input type="file" id="creatorVideo" accept="video/*">
+
+        <button type="button" class="creator-action"
+          id="creatorCamera">
+          📸 Open Camera
+        </button>
+
+        <div id="creatorCameraArea" hidden>
+          <video id="creatorCameraVideo"
+            autoplay playsinline muted
+            style="width:100%;border-radius:12px"></video>
+          <button type="button" id="captureCreatorPhoto"
+            class="creator-action">
+            Capture Photo
+          </button>
+          <button type="button" id="closeCreatorCamera"
+            class="creator-action">
+            Close Camera
+          </button>
+        </div>
+
+        <label>Add music from your device</label>
+        <input type="file" id="creatorMusic" accept="audio/*">
+
+        <audio id="creatorAudio" controls hidden></audio>
+
+        <label>Caption</label>
+        <textarea id="creatorCaption"
+          maxlength="180"
+          placeholder="Write something..."></textarea>
+
+        <label>Story privacy</label>
+        <select id="creatorPrivacy">
+          <option value="friends">Friends only</option>
+          <option value="selected">Selected friends</option>
+          <option value="everyone">Everyone</option>
+        </select>
+
+        <label>Add a sticker or emoji</label>
+        <div class="creator-buttons">
+          <button type="button" class="creator-action"
+            data-sticker="❤️">❤️</button>
+          <button type="button" class="creator-action"
+            data-sticker="✨">✨</button>
+          <button type="button" class="creator-action"
+            data-sticker="🔥">🔥</button>
+          <button type="button" class="creator-action"
+            data-sticker="🌸">🌸</button>
+        </div>
+
+        <button type="button" class="primary-button"
+          id="publishCreatorStory">
+          Share Story ✨
+        </button>
+
+        <p id="creatorStatus" aria-live="polite"></p>
+
+      </section>
+
+    </div>
+
+  </main>
+
+  <script src="story-creator.js"></script>
+</body>
+</html>
