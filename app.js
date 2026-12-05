@@ -1434,19 +1434,25 @@ async function loadFriendRequests() {
    MY FRIENDS
 ========================================= */
 
+
 async function loadFriendsList() {
   const container = getElement("friendsList");
   const count = getElement("friendsCount");
+  const onlineContainer = getElement("onlineFriends");
 
   if (!container) return;
 
   const { data, error } = await supabaseClient.rpc(
-  "get_my_friends_with_presence"
-);
+    "get_my_friends_with_presence"
+  );
 
   if (error) {
     console.error("Friends error:", error);
     showMessage(container, "Could not load your friends.");
+
+    if (onlineContainer) {
+      showMessage(onlineContainer, "Could not load online friends.");
+    }
     return;
   }
 
@@ -1454,6 +1460,62 @@ async function loadFriendsList() {
 
   showMessage(count, String(friends.length));
   container.replaceChildren();
+
+  if (onlineContainer) {
+    onlineContainer.replaceChildren();
+  }
+
+  const onlineFriends = friends.filter(friend => {
+    const lastSeen = friend.last_seen
+      ? new Date(friend.last_seen).getTime()
+      : 0;
+
+    return Boolean(
+      friend.is_online &&
+      lastSeen &&
+      Date.now() - lastSeen < 90000
+    );
+  });
+
+  if (onlineContainer) {
+    if (onlineFriends.length === 0) {
+      showMessage(
+        onlineContainer,
+        "Your online friends will appear here."
+      );
+    } else {
+      onlineFriends.forEach(friend => {
+        const card = document.createElement("div");
+        card.className = "friend-card friend-open-chat";
+
+        const avatar = document.createElement("div");
+        avatar.className = "friend-avatar";
+        avatar.textContent = getInitial(friend);
+
+        const info = document.createElement("div");
+        info.className = "friend-card-info";
+
+        const name = document.createElement("strong");
+        name.textContent = getDisplayName(friend);
+
+        const username = document.createElement("small");
+        username.textContent = "@" + friend.username;
+
+        const status = document.createElement("small");
+        status.className = "friend-presence online";
+        status.textContent = "🟢 Online";
+
+        info.append(name, username, status);
+        card.append(avatar, info);
+
+        card.addEventListener("click", () => {
+          openPrivateChat(friend);
+        });
+
+        onlineContainer.appendChild(card);
+      });
+    }
+  }
 
   if (friends.length === 0) {
     showMessage(
@@ -1477,26 +1539,82 @@ async function loadFriendsList() {
     const name = document.createElement("strong");
     name.textContent = getDisplayName(friend);
 
-   const username = document.createElement("small");
-username.textContent = "@" + friend.username;
+    const username = document.createElement("small");
+    username.textContent = "@" + friend.username;
 
-const presence = document.createElement("small");
-const lastSeen = friend.last_seen
-  ? new Date(friend.last_seen).getTime()
-  : 0;
+    const presence = document.createElement("small");
+    presence.className = "friend-presence";
+    presence.textContent = getFriendPresence(friend);
 
-const isOnline =
-  friend.is_online &&
-  lastSeen &&
-  Date.now() - lastSeen < 90000;
+    const actions = document.createElement("div");
+    actions.className = "friend-actions";
 
-presence.className = isOnline
-  ? "friend-presence online"
-  : "friend-presence offline";
+    const chatButton = document.createElement("button");
+    chatButton.className = "primary-button";
+    chatButton.textContent = "Message";
 
-presence.textContent = getFriendPresence(friend);
-info.append(name, username, presence);
-    card.append(avatar, info);
+    chatButton.addEventListener("click", event => {
+      event.stopPropagation();
+      openPrivateChat(friend);
+    });
+
+    const removeButton = document.createElement("button");
+    removeButton.className = "secondary-button";
+    removeButton.textContent = "Remove Friend";
+
+    removeButton.addEventListener("click", async event => {
+      event.stopPropagation();
+
+      const confirmed = confirm(
+        "Remove " + getDisplayName(friend) +
+        " from your friends?"
+      );
+
+      if (!confirmed) return;
+
+      removeButton.disabled = true;
+      removeButton.textContent = "Removing...";
+
+      const { data: removed, error: removeError } =
+        await supabaseClient.rpc(
+          "remove_chatvault_friend",
+          { target_friend_id: friend.friend_id }
+        );
+
+      if (removeError || !removed) {
+        console.error("Remove friend error:", removeError);
+        alert(removeError?.message || "Could not remove this friend.");
+
+        removeButton.disabled = false;
+        removeButton.textContent = "Remove Friend";
+        return;
+      }
+
+      if (
+        currentChatFriend &&
+        currentChatFriend.friend_id === friend.friend_id
+      ) {
+        if (chatSubscription) {
+          await supabaseClient.removeChannel(chatSubscription);
+          chatSubscription = null;
+        }
+
+        currentChatFriend = null;
+
+        const privateChat = getElement("privateChat");
+        const chatEmpty = getElement("chatEmpty");
+
+        if (privateChat) privateChat.hidden = true;
+        if (chatEmpty) chatEmpty.hidden = false;
+      }
+
+      await loadFriendsList();
+      await loadSuggestedFriends();
+    });
+
+    actions.append(chatButton, removeButton);
+    info.append(name, username, presence);
+    card.append(avatar, info, actions);
 
     card.addEventListener("click", () => {
       openPrivateChat(friend);
