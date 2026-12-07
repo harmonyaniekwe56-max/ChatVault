@@ -2651,3 +2651,633 @@ document.querySelectorAll("[data-story-reaction]")
       reactToChatVaultStory(button.dataset.storyReaction);
     });
   });
+
+/* =========================================
+   CHATVAULT STORY REACTIONS
+========================================= */
+
+async function loadStoryReactionSummary(storyId) {
+  const summary = document.getElementById("storyReactionSummary");
+  if (!summary) return;
+
+  summary.textContent = "Loading reactions...";
+
+  const { data, error } = await supabaseClient
+    .from("story_reactions")
+    .select("reaction")
+    .eq("story_id", storyId);
+
+  if (error) {
+    console.error("Reaction summary error:", error);
+    summary.textContent = "";
+    return;
+  }
+
+  const counts = {};
+
+  (data || []).forEach(item => {
+    counts[item.reaction] = (counts[item.reaction] || 0) + 1;
+  });
+
+  summary.textContent = Object.entries(counts)
+    .map(([emoji, count]) => `${emoji} ${count}`)
+    .join("   ") || "No reactions yet.";
+}
+
+async function reactToChatVaultStory(reaction) {
+  const story = chatVaultStories[currentStoryIndex];
+  const status = document.getElementById("storyReactionStatus");
+
+  if (!story || !status) return;
+
+  try {
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    const userId = userData.user?.id;
+
+    if (!userId) {
+      status.textContent = "Please sign in first.";
+      return;
+    }
+
+    if (story.user_id === userId) {
+      status.textContent = "You cannot react to your own story.";
+      return;
+    }
+
+    status.textContent = "Sending reaction...";
+
+    const { error } = await supabaseClient
+      .from("story_reactions")
+      .upsert(
+        {
+          story_id: story.story_id,
+          user_id: userId,
+          reaction
+        },
+        {
+          onConflict: "story_id,user_id"
+        }
+      );
+
+    if (error) throw error;
+
+    status.textContent = "Reaction sent! 💜";
+
+    await loadStoryReactionSummary(story.story_id);
+
+  } catch (error) {
+    console.error("Story reaction error:", error);
+    status.textContent = error.message || "Could not send reaction.";
+  }
+}
+
+document.querySelectorAll("[data-story-reaction]")
+  .forEach(button => {
+    button.addEventListener("click", () => {
+      reactToChatVaultStory(button.dataset.storyReaction);
+    });
+  });
+
+/* =========================================
+   CHATVAULT STORY REACTIONS
+========================================= */
+
+async function loadStoryReactionSummary(storyId) {
+  const summary = document.getElementById("storyReactionSummary");
+  if (!summary) return;
+
+  summary.textContent = "Loading reactions...";
+
+  const { data, error } = await supabaseClient
+    .from("story_reactions")
+    .select("reaction")
+    .eq("story_id", storyId);
+
+  if (error) {
+    console.error("Reaction summary error:", error);
+    summary.textContent = "";
+    return;
+  }
+
+  const counts = {};
+
+  (data || []).forEach(item => {
+    counts[item.reaction] = (counts[item.reaction] || 0) + 1;
+  });
+
+  summary.textContent = Object.entries(counts)
+    .map(([emoji, count]) => `${emoji} ${count}`)
+    .join("   ") || "No reactions yet.";
+}
+
+async function reactToChatVaultStory(reaction) {
+  const story = chatVaultStories[currentStoryIndex];
+  const status = document.getElementById("storyReactionStatus");
+
+  if (!story || !status) return;
+
+  try {
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    const userId = userData.user?.id;
+
+    if (!userId) {
+      status.textContent = "Please sign in first.";
+      return;
+    }
+
+    if (story.user_id === userId) {
+      status.textContent = "You cannot react to your own story.";
+      return;
+    }
+
+    status.textContent = "Sending reaction...";
+
+    const { error } = await supabaseClient
+      .from("story_reactions")
+      .upsert(
+        {
+          story_id: story.story_id,
+          user_id: userId,
+          reaction
+        },
+        {
+          onConflict: "story_id,user_id"
+        }
+      );
+
+    if (error) throw error;
+
+    status.textContent = "Reaction sent! 💜";
+
+    await loadStoryReactionSummary(story.story_id);
+
+  } catch (error) {
+    console.error("Story reaction error:", error);
+    status.textContent = error.message || "Could not send reaction.";
+  }
+}
+
+document.querySelectorAll("[data-story-reaction]")
+  .forEach(button => {
+    button.addEventListener("click", () => {
+      reactToChatVaultStory(button.dataset.storyReaction);
+    });
+  });
+
+/* =========================================
+   CHATVAULT STORY REACTIONS
+========================================= */
+
+async function loadStoryReactionSummary(storyId) {
+  const summary = document.getElementById("storyReactionSummary");
+  if (!summary) return;
+
+  summary.textContent = "Loading reactions...";
+
+  const { data, error } = await supabaseClient
+    .from("story_reactions")
+    .select("reaction")
+    .eq("story_id", storyId);
+
+  if (error) {
+    console.error("Reaction summary error:", error);
+    summary.textContent = "";
+    return;
+  }
+
+  const counts = {};
+
+  (data || []).forEach(item => {
+    counts[item.reaction] = (counts[item.reaction] || 0) + 1;
+  });
+
+  summary.textContent = Object.entries(counts)
+    .map(([emoji, count]) => `${emoji} ${count}`)
+    .join("   ") || "No reactions yet.";
+}
+
+async function reactToChatVaultStory(reaction) {
+  const story = chatVaultStories[currentStoryIndex];
+  const status = document.getElementById("storyReactionStatus");
+
+  if (!story || !status) return;
+
+  try {
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    const userId = userData.user?.id;
+
+    if (!userId) {
+      status.textContent = "Please sign in first.";
+      return;
+    }
+
+    if (story.user_id === userId) {
+      status.textContent = "You cannot react to your own story.";
+      return;
+    }
+
+    status.textContent = "Sending reaction...";
+
+    const { error } = await supabaseClient
+      .from("story_reactions")
+      .upsert(
+        {
+          story_id: story.story_id,
+          user_id: userId,
+          reaction
+        },
+        {
+          onConflict: "story_id,user_id"
+        }
+      );
+
+    if (error) throw error;
+
+    status.textContent = "Reaction sent! 💜";
+
+    await loadStoryReactionSummary(story.story_id);
+
+  } catch (error) {
+    console.error("Story reaction error:", error);
+    status.textContent = error.message || "Could not send reaction.";
+  }
+}
+
+document.querySelectorAll("[data-story-reaction]")
+  .forEach(button => {
+    button.addEventListener("click", () => {
+      reactToChatVaultStory(button.dataset.storyReaction);
+    });
+  });
+
+/* =========================================
+   CHATVAULT STORY REACTIONS
+========================================= */
+
+async function loadStoryReactionSummary(storyId) {
+  const summary = document.getElementById("storyReactionSummary");
+  if (!summary) return;
+
+  summary.textContent = "Loading reactions...";
+
+  const { data, error } = await supabaseClient
+    .from("story_reactions")
+    .select("reaction")
+    .eq("story_id", storyId);
+
+  if (error) {
+    console.error("Reaction summary error:", error);
+    summary.textContent = "";
+    return;
+  }
+
+  const counts = {};
+
+  (data || []).forEach(item => {
+    counts[item.reaction] = (counts[item.reaction] || 0) + 1;
+  });
+
+  summary.textContent = Object.entries(counts)
+    .map(([emoji, count]) => `${emoji} ${count}`)
+    .join("   ") || "No reactions yet.";
+}
+
+async function reactToChatVaultStory(reaction) {
+  const story = chatVaultStories[currentStoryIndex];
+  const status = document.getElementById("storyReactionStatus");
+
+  if (!story || !status) return;
+
+  try {
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    const userId = userData.user?.id;
+
+    if (!userId) {
+      status.textContent = "Please sign in first.";
+      return;
+    }
+
+    if (story.user_id === userId) {
+      status.textContent = "You cannot react to your own story.";
+      return;
+    }
+
+    status.textContent = "Sending reaction...";
+
+    const { error } = await supabaseClient
+      .from("story_reactions")
+      .upsert(
+        {
+          story_id: story.story_id,
+          user_id: userId,
+          reaction
+        },
+        {
+          onConflict: "story_id,user_id"
+        }
+      );
+
+    if (error) throw error;
+
+    status.textContent = "Reaction sent! 💜";
+
+    await loadStoryReactionSummary(story.story_id);
+
+  } catch (error) {
+    console.error("Story reaction error:", error);
+    status.textContent = error.message || "Could not send reaction.";
+  }
+}
+
+document.querySelectorAll("[data-story-reaction]")
+  .forEach(button => {
+    button.addEventListener("click", () => {
+      reactToChatVaultStory(button.dataset.storyReaction);
+    });
+  });
+
+/* =========================================
+   CHATVAULT STORY REACTIONS
+========================================= */
+
+async function loadStoryReactionSummary(storyId) {
+  const summary = document.getElementById("storyReactionSummary");
+  if (!summary) return;
+
+  summary.textContent = "Loading reactions...";
+
+  const { data, error } = await supabaseClient
+    .from("story_reactions")
+    .select("reaction")
+    .eq("story_id", storyId);
+
+  if (error) {
+    console.error("Reaction summary error:", error);
+    summary.textContent = "";
+    return;
+  }
+
+  const counts = {};
+
+  (data || []).forEach(item => {
+    counts[item.reaction] = (counts[item.reaction] || 0) + 1;
+  });
+
+  summary.textContent = Object.entries(counts)
+    .map(([emoji, count]) => `${emoji} ${count}`)
+    .join("   ") || "No reactions yet.";
+}
+
+async function reactToChatVaultStory(reaction) {
+  const story = chatVaultStories[currentStoryIndex];
+  const status = document.getElementById("storyReactionStatus");
+
+  if (!story || !status) return;
+
+  try {
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    const userId = userData.user?.id;
+
+    if (!userId) {
+      status.textContent = "Please sign in first.";
+      return;
+    }
+
+    if (story.user_id === userId) {
+      status.textContent = "You cannot react to your own story.";
+      return;
+    }
+
+    status.textContent = "Sending reaction...";
+
+    const { error } = await supabaseClient
+      .from("story_reactions")
+      .upsert(
+        {
+          story_id: story.story_id,
+          user_id: userId,
+          reaction
+        },
+        {
+          onConflict: "story_id,user_id"
+        }
+      );
+
+    if (error) throw error;
+
+    status.textContent = "Reaction sent! 💜";
+
+    await loadStoryReactionSummary(story.story_id);
+
+  } catch (error) {
+    console.error("Story reaction error:", error);
+    status.textContent = error.message || "Could not send reaction.";
+  }
+}
+
+document.querySelectorAll("[data-story-reaction]")
+  .forEach(button => {
+    button.addEventListener("click", () => {
+      reactToChatVaultStory(button.dataset.storyReaction);
+    });
+  });
+
+/* =========================================
+   CHATVAULT STORY REACTIONS
+========================================= */
+
+async function loadStoryReactionSummary(storyId) {
+  const summary = document.getElementById("storyReactionSummary");
+  if (!summary) return;
+
+  summary.textContent = "Loading reactions...";
+
+  const { data, error } = await supabaseClient
+    .from("story_reactions")
+    .select("reaction")
+    .eq("story_id", storyId);
+
+  if (error) {
+    console.error("Reaction summary error:", error);
+    summary.textContent = "";
+    return;
+  }
+
+  const counts = {};
+
+  (data || []).forEach(item => {
+    counts[item.reaction] = (counts[item.reaction] || 0) + 1;
+  });
+
+  summary.textContent = Object.entries(counts)
+    .map(([emoji, count]) => `${emoji} ${count}`)
+    .join("   ") || "No reactions yet.";
+}
+
+async function reactToChatVaultStory(reaction) {
+  const story = chatVaultStories[currentStoryIndex];
+  const status = document.getElementById("storyReactionStatus");
+
+  if (!story || !status) return;
+
+  try {
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    const userId = userData.user?.id;
+
+    if (!userId) {
+      status.textContent = "Please sign in first.";
+      return;
+    }
+
+    if (story.user_id === userId) {
+      status.textContent = "You cannot react to your own story.";
+      return;
+    }
+
+    status.textContent = "Sending reaction...";
+
+    const { error } = await supabaseClient
+      .from("story_reactions")
+      .upsert(
+        {
+          story_id: story.story_id,
+          user_id: userId,
+          reaction
+        },
+        {
+          onConflict: "story_id,user_id"
+        }
+      );
+
+    if (error) throw error;
+
+    status.textContent = "Reaction sent! 💜";
+
+    await loadStoryReactionSummary(story.story_id);
+
+  } catch (error) {
+    console.error("Story reaction error:", error);
+    status.textContent = error.message || "Could not send reaction.";
+  }
+}
+
+document.querySelectorAll("[data-story-reaction]")
+  .forEach(button => {
+    button.addEventListener("click", () => {
+      reactToChatVaultStory(button.dataset.storyReaction);
+    });
+  });
+
+/* =========================================
+   CHATVAULT STORY REACTIONS
+========================================= */
+
+async function loadStoryReactionSummary(storyId) {
+  const summary = document.getElementById("storyReactionSummary");
+  if (!summary) return;
+
+  summary.textContent = "Loading reactions...";
+
+  const { data, error } = await supabaseClient
+    .from("story_reactions")
+    .select("reaction")
+    .eq("story_id", storyId);
+
+  if (error) {
+    console.error("Reaction summary error:", error);
+    summary.textContent = "";
+    return;
+  }
+
+  const counts = {};
+
+  (data || []).forEach(item => {
+    counts[item.reaction] = (counts[item.reaction] || 0) + 1;
+  });
+
+  summary.textContent = Object.entries(counts)
+    .map(([emoji, count]) => `${emoji} ${count}`)
+    .join("   ") || "No reactions yet.";
+}
+
+async function reactToChatVaultStory(reaction) {
+  const story = chatVaultStories[currentStoryIndex];
+  const status = document.getElementById("storyReactionStatus");
+
+  if (!story || !status) return;
+
+  try {
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    const userId = userData.user?.id;
+
+    if (!userId) {
+      status.textContent = "Please sign in first.";
+      return;
+    }
+
+    if (story.user_id === userId) {
+      status.textContent = "You cannot react to your own story.";
+      return;
+    }
+
+    status.textContent = "Sending reaction...";
+
+    const { error } = await supabaseClient
+      .from("story_reactions")
+      .upsert(
+        {
+          story_id: story.story_id,
+          user_id: userId,
+          reaction
+        },
+        {
+          onConflict: "story_id,user_id"
+        }
+      );
+
+    if (error) throw error;
+
+    status.textContent = "Reaction sent! 💜";
+
+    await loadStoryReactionSummary(story.story_id);
+
+  } catch (error) {
+    console.error("Story reaction error:", error);
+    status.textContent = error.message || "Could not send reaction.";
+  }
+}
+
+document.querySelectorAll("[data-story-reaction]")
+  .forEach(button => {
+    button.addEventListener("click", () => {
+      reactToChatVaultStory(button.dataset.storyReaction);
+    });
+  });
