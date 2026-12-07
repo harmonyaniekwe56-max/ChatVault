@@ -3,7 +3,7 @@
    CHATVAULT STORY CREATOR
 ===================================== */
 
-const photoInput = document.getElementById("creatorPhoto");
+const photoInput = document.getElementById("creatorPhoto"); 
 const videoInput = document.getElementById("creatorVideo");
 const musicSearch = document.getElementById("musicSearch");
 const musicCategory = document.getElementById("musicCategory");
