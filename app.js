@@ -3393,3 +3393,108 @@ async function sendStoryReply(event) {
 
 document.getElementById("storyReplyForm")
   ?.addEventListener("submit", sendStoryReply);
+
+/* =========================================
+   CHATVAULT — STORY VIEW TRACKING
+========================================= */
+
+async function updateStoryViewTracking(story) {
+  const button = document.getElementById("toggleStoryViewers");
+  const panel = document.getElementById("storyViewersPanel");
+
+  if (!story || !button || !panel) return;
+
+  panel.hidden = true;
+
+  try {
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    const currentUserId = userData.user?.id;
+
+    // Only the owner can open the viewers list.
+    if (story.user_id !== currentUserId) {
+      button.hidden = true;
+      return;
+    }
+
+    button.hidden = false;
+
+    const { error } = await supabaseClient.rpc(
+      "record_chatvault_story_view",
+      { target_story_id: story.story_id }
+    );
+
+    if (error) throw error;
+
+  } catch (error) {
+    console.error("Story view tracking error:", error);
+  }
+}
+
+async function loadChatVaultStoryViewers() {
+  const story = chatVaultStories[currentStoryIndex];
+
+  const list = document.getElementById("storyViewersList");
+  const count = document.getElementById("storyViewerCount");
+
+  if (!story || !list || !count) return;
+
+  list.textContent = "Loading viewers...";
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "get_chatvault_story_viewers",
+      { target_story_id: story.story_id }
+    );
+
+    if (error) throw error;
+
+    const viewers = data || [];
+
+    count.textContent = viewers.length;
+    list.innerHTML = "";
+
+    if (!viewers.length) {
+      list.textContent = "No viewers yet.";
+      return;
+    }
+
+    viewers.forEach(viewer => {
+      const item = document.createElement("div");
+      item.className = "story-viewer-person";
+
+      const name = document.createElement("strong");
+      name.textContent =
+        viewer.display_name || viewer.username || "ChatVault user";
+
+      const viewedAt = document.createElement("small");
+      viewedAt.textContent =
+        "Viewed " + new Date(viewer.viewed_at).toLocaleString();
+
+      item.append(name, viewedAt);
+      list.appendChild(item);
+    });
+
+  } catch (error) {
+    console.error("Loading story viewers failed:", error);
+    list.textContent = "Could not load viewers.";
+  }
+}
+
+/* VIEWER BUTTON */
+
+document.getElementById("toggleStoryViewers")
+  ?.addEventListener("click", async () => {
+    const panel = document.getElementById("storyViewersPanel");
+
+    if (!panel) return;
+
+    panel.hidden = !panel.hidden;
+
+    if (!panel.hidden) {
+      await loadChatVaultStoryViewers();
+    }
+  });
