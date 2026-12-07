@@ -2418,7 +2418,7 @@ updateStoryViewTracking(story);
       }
     }, 50);
   }
-}
+
   loadStoryReactionSummary(story.story_id);
   loadStoryReplies(story.story_id);
 }
