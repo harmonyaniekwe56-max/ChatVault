@@ -197,12 +197,45 @@
             Close Camera
           </button>
         </div>
+<!-- CHATVAULT MUSIC LIBRARY -->
 
-        <label>Add music from your device</label>
-        <input type="file" id="creatorMusic" accept="audio/*">
+<div class="music-library">
 
-        <audio id="creatorAudio" controls hidden></audio>
+  <h3>🎵 ChatVault Music</h3>
+  <p>Choose a soundtrack for your story.</p>
 
+  <input
+    type="search"
+    id="musicSearch"
+    placeholder="Search music..."
+    autocomplete="off"
+  >
+
+  <select id="musicCategory">
+    <option value="all">All categories</option>
+    <option value="Calm">Calm</option>
+    <option value="Aesthetic">Aesthetic</option>
+    <option value="Happy">Happy</option>
+    <option value="Cinematic">Cinematic</option>
+    <option value="Lo-fi">Lo-fi</option>
+  </select>
+
+  <div id="musicLibraryList">
+    <p>Loading ChatVault music...</p>
+  </div>
+
+  <div id="selectedMusic" hidden>
+    <p>Selected music:</p>
+    <strong id="selectedMusicTitle"></strong>
+
+    <button type="button" id="removeSelectedMusic">
+      Remove music
+    </button>
+  </div>
+
+  <audio id="creatorAudio" controls hidden></audio>
+
+</div>
         <label>Caption</label>
         <textarea id="creatorCaption"
           maxlength="180"
