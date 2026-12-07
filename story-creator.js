@@ -24,7 +24,7 @@ let selectedMediaType = null;
 let mediaPreviewUrl = null;
 let musicPreviewUrl = null;
 let cameraStream = null;
-let selectedSticker = "";
+let selectedSticker = ""; 
 
 /* BACK BUTTON */
 
