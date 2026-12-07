@@ -2466,7 +2466,7 @@ function showChatVaultStory() {
   }
 }
 loadStoryReactionSummary(story.story_id);
-
+loadStoryReplies(story.story_id);
 /* NEXT STORY */
 
 function nextChatVaultStory() {
