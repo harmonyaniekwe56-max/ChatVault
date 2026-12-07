@@ -371,6 +371,27 @@
   </main>
 </div>
 
+<div class="story-replies">
+  <div id="storyRepliesList" class="story-replies-list">
+    Replies will appear here.
+  </div>
+
+  <form id="storyReplyForm" class="story-reply-form">
+    <input
+      type="text"
+      id="storyReplyInput"
+      maxlength="1000"
+      placeholder="Reply to this story..."
+      autocomplete="off"
+      required
+    >
+
+    <button type="submit">Send</button>
+  </form>
+
+  <p id="storyReplyStatus"></p>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 <script src="story-creator.js"></script>
