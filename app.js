@@ -3282,3 +3282,114 @@ document.querySelectorAll("[data-story-reaction]")
       reactToChatVaultStory(button.dataset.storyReaction);
     });
   });
+
+/* =========================================
+   CHATVAULT STORY REPLIES
+========================================= */
+
+async function loadStoryReplies(storyId) {
+  const container = document.getElementById("storyRepliesList");
+
+  if (!container) return;
+
+  container.textContent = "Loading replies...";
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("story_replies")
+      .select("id, user_id, message, created_at")
+      .eq("story_id", storyId)
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+
+    container.innerHTML = "";
+
+    if (!data || data.length === 0) {
+      container.textContent = "No replies yet.";
+      return;
+    }
+
+    const { data: userData } =
+      await supabaseClient.auth.getUser();
+
+    const currentUserId = userData.user?.id;
+
+    data.forEach(reply => {
+      const item = document.createElement("div");
+      item.className = "story-reply-item";
+
+      const author = document.createElement("strong");
+      author.textContent =
+        reply.user_id === currentUserId
+          ? "You"
+          : "Story viewer";
+
+      const message = document.createElement("span");
+      message.textContent = reply.message;
+
+      item.append(author, message);
+      container.appendChild(item);
+    });
+
+  } catch (error) {
+    console.error("Story replies error:", error);
+    container.textContent = "Could not load replies.";
+  }
+}
+
+async function sendStoryReply(event) {
+  event.preventDefault();
+
+  const story = chatVaultStories[currentStoryIndex];
+  const input = document.getElementById("storyReplyInput");
+  const status = document.getElementById("storyReplyStatus");
+
+  if (!story || !input || !status) return;
+
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  try {
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    const userId = userData.user?.id;
+
+    if (!userId) {
+      throw new Error("Please sign in first.");
+    }
+
+    if (story.user_id === userId) {
+      throw new Error("You cannot reply to your own story.");
+    }
+
+    status.textContent = "Sending...";
+
+    const { error } = await supabaseClient
+      .from("story_replies")
+      .insert({
+        story_id: story.story_id,
+        user_id: userId,
+        message
+      });
+
+    if (error) throw error;
+
+    input.value = "";
+    status.textContent = "Reply sent! 💜";
+
+    await loadStoryReplies(story.story_id);
+
+  } catch (error) {
+    console.error("Story reply error:", error);
+    status.textContent =
+      error.message || "Could not send reply.";
+  }
+}
+
+document.getElementById("storyReplyForm")
+  ?.addEventListener("submit", sendStoryReply);
