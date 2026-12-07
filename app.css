@@ -1494,3 +1494,17 @@ button:disabled {
   width: 100%;
   margin-bottom: 12px;
 }
+.conversation-preview {
+  display: block;
+  color: #777 !important;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+
+.conversation-time {
+  color: #9875df !important;
+  font-size: 10px;
+}
