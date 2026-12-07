@@ -130,32 +130,130 @@ document.querySelectorAll("[data-sticker]").forEach(button => {
     updateCaptionPreview();
   });
 });
+/* =====================================
+   CHATVAULT MUSIC LIBRARY
+===================================== */
 
-/* MUSIC */
+async function loadMusicLibrary() {
+  if (!musicLibraryList) return;
 
-musicInput?.addEventListener("change", () => {
-  const file = musicInput.files[0];
+  musicLibraryList.textContent = "Loading music...";
 
-  if (!file) return;
+  const { data, error } = await supabaseClient
+    .from("chatvault_music")
+    .select("id, title, artist, audio_url, duration, category")
+    .eq("is_active", true)
+    .order("title");
 
-  if (!file.type.startsWith("audio/")) {
-    statusText.textContent = "Please choose an audio file.";
-    musicInput.value = "";
+  if (error) {
+    console.error("Music loading error:", error);
+    musicLibraryList.textContent = "Could not load music.";
     return;
   }
 
-  if (musicPreviewUrl) {
-    URL.revokeObjectURL(musicPreviewUrl);
+  musicTracks = data || [];
+  renderMusicLibrary();
+}
+
+/* DISPLAY MUSIC */
+
+function renderMusicLibrary() {
+  if (!musicLibraryList) return;
+
+  musicLibraryList.replaceChildren();
+
+  const search = musicSearch?.value.trim().toLowerCase() || "";
+  const category = musicCategory?.value || "all";
+
+  const filtered = musicTracks.filter(track => {
+    const matchesSearch =
+      track.title.toLowerCase().includes(search) ||
+      track.artist.toLowerCase().includes(search);
+
+    const matchesCategory =
+      category === "all" || track.category === category;
+
+    return matchesSearch && matchesCategory;
+  });
+
+  if (!filtered.length) {
+    musicLibraryList.textContent = "No music tracks available yet.";
+    return;
   }
 
-  musicPreviewUrl = URL.createObjectURL(file);
+  filtered.forEach(track => {
+    const card = document.createElement("div");
+    card.className = "music-track";
 
-  audioPlayer.src = musicPreviewUrl;
-  audioPlayer.hidden = false;
+    const info = document.createElement("div");
+    info.className = "music-track-info";
 
-  statusText.textContent = "Music selected. Press play to preview.";
+    const title = document.createElement("strong");
+    title.textContent = track.title;
+
+    const artist = document.createElement("small");
+    artist.textContent = track.artist;
+
+    const playButton = document.createElement("button");
+    playButton.type = "button";
+    playButton.textContent = "▶ Preview";
+
+    const selectButton = document.createElement("button");
+    selectButton.type = "button";
+    selectButton.textContent = "Select";
+
+    playButton.addEventListener("click", () => {
+      audioPlayer.src = track.audio_url;
+      audioPlayer.hidden = false;
+      audioPlayer.play().catch(error => {
+        console.error("Music preview error:", error);
+      });
+    });
+
+    selectButton.addEventListener("click", () => {
+      selectedMusicTrack = track;
+
+      audioPlayer.pause();
+      audioPlayer.src = track.audio_url;
+      audioPlayer.hidden = false;
+
+      selectedMusicBox.hidden = false;
+      selectedMusicTitle.textContent =
+        `${track.title} — ${track.artist}`;
+
+      statusText.textContent = "Music selected! 💜";
+    });
+
+    info.append(title, artist);
+    card.append(info, playButton, selectButton);
+
+    musicLibraryList.appendChild(card);
+  });
+}
+
+/* SEARCH AND FILTER */
+
+musicSearch?.addEventListener("input", renderMusicLibrary);
+
+musicCategory?.addEventListener("change", renderMusicLibrary);
+
+/* REMOVE SELECTED MUSIC */
+
+removeSelectedMusicButton?.addEventListener("click", () => {
+  selectedMusicTrack = null;
+
+  audioPlayer.pause();
+  audioPlayer.removeAttribute("src");
+  audioPlayer.hidden = true;
+
+  selectedMusicBox.hidden = true;
+
+  statusText.textContent = "Music removed.";
 });
 
+/* LOAD LIBRARY */
+
+loadMusicLibrary();
 /* CAMERA */
 
 cameraButton?.addEventListener("click", async () => {
