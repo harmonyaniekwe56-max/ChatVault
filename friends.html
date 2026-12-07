@@ -323,6 +323,7 @@
 
 <!-- CHATVAULT FULL-SCREEN STORY VIEWER -->
 <div id="storyViewer" class="story-viewer" hidden>
+
   <div class="story-viewer-top">
     <div id="storyProgressBars" class="story-progress-bars"></div>
 
@@ -332,14 +333,11 @@
     </div>
 
     <button type="button" id="closeStoryViewer"
-      class="story-close-button" aria-label="Close story">
-      ✕
-    </button>
+      class="story-close-button">✕</button>
   </div>
 
   <button type="button" id="previousStory"
-    class="story-navigation story-previous"
-    aria-label="Previous story">‹</button>
+    class="story-navigation story-previous">‹</button>
 
   <div id="storyViewerMedia" class="story-viewer-media"></div>
 
@@ -348,25 +346,27 @@
     <span id="storyViewerSticker"></span>
   </div>
 
+  <!-- REACTIONS: MUST STAY INSIDE STORY VIEWER -->
+  <div class="story-reaction-area">
+    <div class="story-reaction-options">
+      <button type="button" data-story-reaction="❤️">❤️</button>
+      <button type="button" data-story-reaction="😂">😂</button>
+      <button type="button" data-story-reaction="😮">😮</button>
+      <button type="button" data-story-reaction="😢">😢</button>
+      <button type="button" data-story-reaction="🔥">🔥</button>
+    </div>
+
+    <p id="storyReactionStatus"></p>
+    <div id="storyReactionSummary"></div>
+  </div>
+
   <audio id="storyViewerMusic" controls hidden></audio>
 
   <button type="button" id="nextStory"
-    class="story-navigation story-next"
-    aria-label="Next story">›</button>
-</div>
+    class="story-navigation story-next">›</button>
 
-<div class="story-reaction-area">
-  <div class="story-reaction-options">
-    <button type="button" data-story-reaction="❤️">❤️</button>
-    <button type="button" data-story-reaction="😂">😂</button>
-    <button type="button" data-story-reaction="😮">😮</button>
-    <button type="button" data-story-reaction="😢">😢</button>
-    <button type="button" data-story-reaction="🔥">🔥</button>
-  </div>
-
-  <p id="storyReactionStatus"></p>
-  <div id="storyReactionSummary"></div>
 </div>
+<!-- END STORY VIEWER -->
 
   </main>
 </div>
