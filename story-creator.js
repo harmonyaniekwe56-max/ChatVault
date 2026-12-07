@@ -370,27 +370,9 @@ document.getElementById("publishCreatorStory")
       if (uploadError) throw uploadError;
 
       uploadedMediaPath = mediaPath;
-
-      let musicPath = null;
-
-      if (musicInput?.files?.[0]) {
-        const musicFile = musicInput.files[0];
-        const musicExtension =
-          musicFile.name.split(".").pop() || "audio";
- 
-        musicPath = `${userId}/music-${Date.now()}.${musicExtension}`;
-
-        const { error: musicError } = await supabaseClient.storage
-          .from("chatvault-stories")
-          .upload(musicPath, musicFile, {
-            upsert: false,
-            contentType: musicFile.type
-          });
-
-        if (musicError) throw musicError;
-
-        uploadedMusicPath = musicPath;
-      }
+const musicPath = selectedMusicTrack
+  ? selectedMusicTrack.audio_url
+  : null;
 
       const { error: insertError } = await supabaseClient
         .from("stories")
