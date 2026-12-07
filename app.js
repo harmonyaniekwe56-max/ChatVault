@@ -42,7 +42,6 @@ function normalizeFriend(person) {
 const navItems = document.querySelectorAll(".nav-item");
 const sections = document.querySelectorAll(".app-section");
 const pageTitle = getElement("pageTitle");
-
 function openSection(tabName) {
   const target = getElement(tabName);
   if (!target) return;
@@ -70,59 +69,12 @@ function openSection(tabName) {
         .replace(/^[^\w]+/, "");
     }
   }
+
+  // Load conversations whenever Messages is opened
+  if (tabName === "messages") {
+    loadConversations();
+  }
 }
-
-navItems.forEach(button => {
-  button.addEventListener("click", () => {
-    openSection(button.dataset.tab);
-  });
-});
-
-/* =========================================
-   THEME
-========================================= */
-
-const themeToggle = getElement("appThemeToggle");
-
-let savedTheme = "light";
-
-try {
-  savedTheme = localStorage.getItem("chatvault-theme") || "light";
-} catch (error) {
-  console.warn("Theme storage unavailable.");
-}
-
-if (savedTheme === "dark") {
-  document.body.classList.add("dark");
-}
-
-function updateThemeButton() {
-  if (!themeToggle) return;
-
-  themeToggle.textContent =
-    document.body.classList.contains("dark") ? "☀️" : "🌙";
-}
-
-updateThemeButton();
-
-if (themeToggle) {
-  themeToggle.addEventListener("click", () => {
-    document.body.classList.toggle("dark");
-
-    const theme = document.body.classList.contains("dark")
-      ? "dark"
-      : "light";
-
-    try {
-      localStorage.setItem("chatvault-theme", theme);
-    } catch (error) {
-      console.warn("Could not save theme.");
-    }
-
-    updateThemeButton();
-  });
-}
-
 /* =========================================
    CURRENT USER
 ========================================= */
