@@ -3457,6 +3457,7 @@ document.getElementById("toggleStoryViewers")
    CHATVAULT — LOAD MESSAGE CONVERSATIONS
 ========================================= */
 
+
 async function loadConversations() {
   const container = getElement("conversationList");
 
@@ -3484,6 +3485,35 @@ async function loadConversations() {
     return;
   }
 
+  // Load recent messages in one request
+  const myId = currentUser.id;
+
+  const { data: messages, error: messageError } =
+    await supabaseClient
+      .from("messages")
+      .select("sender_id, receiver_id, content, created_at")
+      .or(`sender_id.eq.${myId},receiver_id.eq.${myId}`)
+      .order("created_at", { ascending: false })
+      .limit(500);
+
+  if (messageError) {
+    console.error("Recent messages error:", messageError);
+  }
+
+  // Find the latest message for each friend
+  const latestMessages = new Map();
+
+  (messages || []).forEach(message => {
+    const friendId =
+      message.sender_id === myId
+        ? message.receiver_id
+        : message.sender_id;
+
+    if (!latestMessages.has(friendId)) {
+      latestMessages.set(friendId, message);
+    }
+  });
+
   friends.forEach(friend => {
     const card = document.createElement("div");
     card.className = "conversation-card";
@@ -3498,15 +3528,32 @@ async function loadConversations() {
     const name = document.createElement("strong");
     name.textContent = getDisplayName(friend);
 
-    const status = document.createElement("small");
-    status.textContent = getFriendPresence(friend);
+    const preview = document.createElement("small");
+    preview.className = "conversation-preview";
 
-    const unread = document.createElement("span");
-    unread.className = "conversation-status";
-    unread.textContent = friend.is_online ? "🟢" : "⚪";
+    const latest = latestMessages.get(friend.friend_id);
 
-    info.append(name, status);
-    card.append(avatar, info, unread);
+    preview.textContent = latest
+      ? (latest.sender_id === myId ? "You: " : "") +
+        latest.content
+      : getFriendPresence(friend);
+
+    const details = document.createElement("small");
+    details.className = "conversation-time";
+
+    details.textContent = latest?.created_at
+      ? new Date(latest.created_at).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit"
+        })
+      : "";
+
+    const status = document.createElement("span");
+    status.className = "conversation-status";
+    status.textContent = friend.is_online ? "🟢" : "⚪";
+
+    info.append(name, preview, details);
+    card.append(avatar, info, status);
 
     card.addEventListener("click", () => {
       openPrivateChat(friend);
@@ -3515,6 +3562,7 @@ async function loadConversations() {
     container.appendChild(card);
   });
 }
+
 /* =========================================
    SEARCH CONVERSATIONS
 ========================================= */
