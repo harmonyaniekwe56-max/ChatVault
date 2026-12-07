@@ -3498,3 +3498,65 @@ document.getElementById("toggleStoryViewers")
       await loadChatVaultStoryViewers();
     }
   });
+/* =========================================
+   CHATVAULT — LOAD MESSAGE CONVERSATIONS
+========================================= */
+
+async function loadConversations() {
+  const container = getElement("conversationList");
+
+  if (!container || !currentUser) return;
+
+  container.replaceChildren();
+
+  const { data, error } = await supabaseClient.rpc(
+    "get_my_friends_with_presence"
+  );
+
+  if (error) {
+    console.error("Conversation list error:", error);
+    showMessage(container, "Could not load conversations.");
+    return;
+  }
+
+  const friends = (data || []).map(normalizeFriend);
+
+  if (friends.length === 0) {
+    showMessage(
+      container,
+      "Add friends to start your conversations."
+    );
+    return;
+  }
+
+  friends.forEach(friend => {
+    const card = document.createElement("div");
+    card.className = "conversation-card";
+
+    const avatar = document.createElement("div");
+    avatar.className = "conversation-avatar";
+    avatar.textContent = getInitial(friend);
+
+    const info = document.createElement("div");
+    info.className = "conversation-info";
+
+    const name = document.createElement("strong");
+    name.textContent = getDisplayName(friend);
+
+    const status = document.createElement("small");
+    status.textContent = getFriendPresence(friend);
+
+    const unread = document.createElement("span");
+    unread.className = "conversation-status";
+    unread.textContent = friend.is_online ? "🟢" : "⚪";
+
+    info.append(name, status);
+    card.append(avatar, info, unread);
+
+    card.addEventListener("click", () => {
+      openPrivateChat(friend);
+    });
+
+    container.appendChild(card);
+  });
+}
