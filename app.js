@@ -3512,3 +3512,24 @@ async function loadConversations() {
     container.appendChild(card);
   });
 }
+/* =========================================
+   SEARCH CONVERSATIONS
+========================================= */
+
+const conversationSearch = getElement("conversationSearch");
+
+if (conversationSearch) {
+  conversationSearch.addEventListener("input", () => {
+    const searchTerm = conversationSearch.value
+      .trim()
+      .toLowerCase();
+
+    document.querySelectorAll(".conversation-card").forEach(card => {
+      const text = card.textContent.toLowerCase();
+
+      card.style.display = text.includes(searchTerm)
+        ? "flex"
+        : "none";
+    });
+  });
+}
