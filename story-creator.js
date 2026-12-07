@@ -344,7 +344,11 @@ document.getElementById("publishCreatorStory")
     statusText.textContent = "Publishing your story...";
 
     let uploadedMediaPath = null;
-    let uploadedMusicPath = null;
+    if (uploadedMusicPath) {
+  await supabaseClient.storage
+    .from("chatvault-stories")
+    .remove([uploadedMusicPath]);
+}
 
     try {
       const { data: userData, error: userError } =
