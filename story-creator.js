@@ -5,7 +5,12 @@
 
 const photoInput = document.getElementById("creatorPhoto");
 const videoInput = document.getElementById("creatorVideo");
-const musicInput = document.getElementById("creatorMusic");
+const musicSearch = document.getElementById("musicSearch");
+const musicCategory = document.getElementById("musicCategory");
+const musicLibraryList = document.getElementById("musicLibraryList");
+const selectedMusicBox = document.getElementById("selectedMusic");
+const selectedMusicTitle = document.getElementById("selectedMusicTitle");
+const removeSelectedMusicButton = document.getElementById("removeSelectedMusic");
 
 const preview = document.getElementById("creatorPreview");
 const placeholder = document.getElementById("creatorPlaceholder");
@@ -22,7 +27,8 @@ const statusText = document.getElementById("creatorStatus");
 let selectedMedia = null;
 let selectedMediaType = null;
 let mediaPreviewUrl = null;
-let musicPreviewUrl = null;
+let selectedMusicTrack = null;
+let musicTracks = [];
 let cameraStream = null;
 let selectedSticker = ""; 
 
