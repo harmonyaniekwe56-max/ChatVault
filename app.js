@@ -2341,7 +2341,7 @@ function showChatVaultStory() {
   clearInterval(storyTimer);
 
   const story = chatVaultStories[currentStoryIndex];
-
+updateStoryViewTracking(story);
   if (!story) {
     closeChatVaultStory();
     return;
