@@ -377,7 +377,7 @@ document.getElementById("publishCreatorStory")
         const musicFile = musicInput.files[0];
         const musicExtension =
           musicFile.name.split(".").pop() || "audio";
-
+ 
         musicPath = `${userId}/music-${Date.now()}.${musicExtension}`;
 
         const { error: musicError } = await supabaseClient.storage
