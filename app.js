@@ -2291,13 +2291,14 @@ function openChatVaultStory(index) {
 
 function showChatVaultStory() {
   clearInterval(storyTimer);
+const story = chatVaultStories[currentStoryIndex];
 
-  const story = chatVaultStories[currentStoryIndex];
+if (!story) {
+  closeChatVaultStory();
+  return;
+}
+
 updateStoryViewTracking(story);
-  if (!story) {
-    closeChatVaultStory();
-    return;
-  }
 
   const mediaContainer =
     document.getElementById("storyViewerMedia");
