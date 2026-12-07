@@ -1428,3 +1428,69 @@ button:disabled {
 .story-viewer-person small {
   color: #b9afc9;
 }
+/* =========================================
+   CHATVAULT — MESSAGE CONVERSATION LIST
+========================================= */
+
+.conversation-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: 8px;
+  background: var(--bg, #f7f5fc);
+  border: 1px solid #eee7fc;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.conversation-card:hover {
+  background: #eee7fc;
+  transform: translateY(-2px);
+}
+
+.conversation-avatar {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #9875df;
+  color: white;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+.conversation-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.conversation-info strong {
+  color: var(--text, #292333);
+  font-size: 14px;
+}
+
+.conversation-info small {
+  color: #888;
+  font-size: 12px;
+}
+
+.conversation-status {
+  font-size: 12px;
+}
+
+#conversationList {
+  padding: 8px 0;
+}
+
+#conversationSearch {
+  width: 100%;
+  margin-bottom: 12px;
+}
