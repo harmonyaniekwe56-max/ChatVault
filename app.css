@@ -1254,9 +1254,10 @@ button:disabled {
     font-size: 25px;
   }
 
-  .story-viewer-caption {
-    bottom: 25px;
-  }
+  
+ .story-viewer-caption {
+  bottom: 115px;
+}
 }
 
 
