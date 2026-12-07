@@ -346,21 +346,19 @@
     <span id="storyViewerSticker"></span>
   </div>
 
-<!-- STORY VIEWERS -->
-<div class="story-viewers-area">
-  <button type="button" id="toggleStoryViewers">
-    👁️ Viewers <span id="storyViewerCount">0</span>
-  </button>
+  <!-- STORY VIEWERS -->
+  <div class="story-viewers-area">
+    <button type="button" id="toggleStoryViewers">
+      👁️ Viewers <span id="storyViewerCount">0</span>
+    </button>
 
-  <div id="storyViewersPanel" hidden>
-    <h3>People who viewed your story</h3>
-    <div id="storyViewersList">
-      No viewers yet.
+    <div id="storyViewersPanel" hidden>
+      <h3>People who viewed your story</h3>
+      <div id="storyViewersList">No viewers yet.</div>
     </div>
   </div>
-</div>
 
-  <!-- REACTIONS: MUST STAY INSIDE STORY VIEWER -->
+  <!-- STORY REACTIONS -->
   <div class="story-reaction-area">
     <div class="story-reaction-options">
       <button type="button" data-story-reaction="❤️">❤️</button>
@@ -374,6 +372,28 @@
     <div id="storyReactionSummary"></div>
   </div>
 
+  <!-- STORY REPLIES: NOW INSIDE THE VIEWER -->
+  <div class="story-replies">
+    <div id="storyRepliesList" class="story-replies-list">
+      Replies will appear here.
+    </div>
+
+    <form id="storyReplyForm" class="story-reply-form">
+      <input
+        type="text"
+        id="storyReplyInput"
+        maxlength="1000"
+        placeholder="Reply to this story..."
+        autocomplete="off"
+        required
+      >
+
+      <button type="submit">Send</button>
+    </form>
+
+    <p id="storyReplyStatus"></p>
+  </div>
+
   <audio id="storyViewerMusic" controls hidden></audio>
 
   <button type="button" id="nextStory"
@@ -381,29 +401,7 @@
 
 </div>
 <!-- END STORY VIEWER -->
-
-  </main>
-</div>
-
-<div class="story-replies">
-  <div id="storyRepliesList" class="story-replies-list">
-    Replies will appear here.
-  </div>
-
-  <form id="storyReplyForm" class="story-reply-form">
-    <input
-      type="text"
-      id="storyReplyInput"
-      maxlength="1000"
-      placeholder="Reply to this story..."
-      autocomplete="off"
-      required
-    >
-
-    <button type="submit">Send</button>
-  </form>
-
-  <p id="storyReplyStatus"></p>
+</main>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
