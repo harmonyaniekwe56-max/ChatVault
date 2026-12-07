@@ -2281,7 +2281,7 @@ function openChatVaultStory(index) {
   const viewer = document.getElementById("storyViewer");
 
   if (!viewer) return;
-
+ 
   viewer.hidden = false;
   document.body.style.overflow = "hidden";
 
