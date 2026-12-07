@@ -396,11 +396,6 @@ const musicPath = selectedMusicTrack
           .remove([uploadedMediaPath]);
       }
 
-      if (uploadedMusicPath) {
-        await supabaseClient.storage
-          .from("chatvault-stories")
-          .remove([uploadedMusicPath]);
-      }
 
       statusText.textContent = error.message || "Could not publish your story.";
     } finally {
