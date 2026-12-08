@@ -3633,3 +3633,32 @@ document.addEventListener("click", function (event) {
     openSection(tabName);
   }
 });
+
+/* =====================================
+   CHATVAULT DISCOVER FEED TABS
+===================================== */
+
+document.querySelectorAll(".discover-tab").forEach(button => {
+  button.addEventListener("click", () => {
+
+    const selectedFeed = button.dataset.feed;
+
+    document.querySelectorAll(".discover-tab").forEach(tab => {
+      tab.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    const yourTypeFeed = document.getElementById("yourTypeFeed");
+    const followingFeed = document.getElementById("followingFeed");
+
+    if (selectedFeed === "your-type") {
+      yourTypeFeed.hidden = false;
+      followingFeed.hidden = true;
+    } else {
+      yourTypeFeed.hidden = true;
+      followingFeed.hidden = false;
+    }
+
+  });
+});
