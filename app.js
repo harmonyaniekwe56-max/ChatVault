@@ -3614,3 +3614,22 @@ chatVaultThemeButton?.addEventListener("click", () => {
 
   applyChatVaultTheme(isDark ? "light" : "dark");
 });
+/* =====================================
+   CHATVAULT SIDEBAR NAVIGATION
+===================================== */
+
+document.addEventListener("click", function (event) {
+  const navButton = event.target.closest(
+    ".sidebar-nav .nav-item[data-tab]"
+  );
+
+  if (!navButton) return;
+
+  event.preventDefault();
+
+  const tabName = navButton.dataset.tab;
+
+  if (typeof openSection === "function") {
+    openSection(tabName);
+  }
+});
