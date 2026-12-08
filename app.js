@@ -3879,6 +3879,20 @@ async function loadDiscoverPosts() {
 
   yourTypeFeed.innerHTML = "";
 
+const { data: likesData, error: likesError } =
+  await supabaseClient
+    .from("post_likes")
+    .select("post_id, user_id");
+
+if (likesError) {
+  console.error("Discover likes error:", likesError);
+}
+
+const { data: { user } } =
+  await supabaseClient.auth.getUser();
+
+const postLikes = likesData || [];
+
   data.forEach(post => {
     const profile = post.profiles || {};
     const creatorName =
