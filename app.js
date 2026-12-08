@@ -3986,3 +3986,66 @@ document.addEventListener("click", event => {
 
   loadDiscoverPosts();
 });
+
+/* =====================================
+   CHATVAULT DISCOVER LIKE ACTIONS
+===================================== */
+
+document.addEventListener("click", async event => {
+  const button = event.target.closest(
+    "button[data-post-like]"
+  );
+
+  if (!button) return;
+
+  const postId = button.dataset.postLike;
+
+  button.disabled = true;
+
+  try {
+    const { data: { user }, error: authError } =
+      await supabaseClient.auth.getUser();
+
+    if (authError || !user) {
+      alert("Please log in to like posts.");
+      return;
+    }
+
+    const { data: existingLike, error: checkError } =
+      await supabaseClient
+        .from("post_likes")
+        .select("id")
+        .eq("post_id", postId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+    if (checkError) throw checkError;
+
+    if (existingLike) {
+      const { error } = await supabaseClient
+        .from("post_likes")
+        .delete()
+        .eq("id", existingLike.id);
+
+      if (error) throw error;
+
+    } else {
+      const { error } = await supabaseClient
+        .from("post_likes")
+        .insert({
+          post_id: postId,
+          user_id: user.id
+        });
+
+      if (error) throw error;
+    }
+
+    await loadDiscoverPosts();
+
+  } catch (error) {
+    console.error("Like action error:", error);
+    alert("Could not update your like. Please try again.");
+  } finally {
+    button.disabled = false;
+  }
+});
