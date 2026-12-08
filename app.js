@@ -3592,45 +3592,25 @@ const chatVaultThemeButton =
   document.getElementById("appThemeToggle");
 
 function applyChatVaultTheme(theme) {
-  const isLight = theme === "light";
+  const isDark = theme === "dark";
 
-  document.documentElement.classList.toggle("light-mode", isLight);
-  document.body.classList.toggle("light-mode", isLight);
+  document.body.classList.toggle("dark", isDark);
 
   if (chatVaultThemeButton) {
-    chatVaultThemeButton.textContent = isLight ? "☀️" : "🌙";
-
-    chatVaultThemeButton.setAttribute(
-      "aria-label",
-      isLight ? "Switch to dark mode" : "Switch to light mode"
-    );
+    chatVaultThemeButton.textContent = isDark ? "☀️" : "🌙";
   }
 
-  try {
-    localStorage.setItem("chatvault-theme", theme);
-  } catch (error) {
-    console.warn("Could not save theme preference:", error);
-  }
+  localStorage.setItem("chatvault-theme", theme);
 }
 
-// Restore the saved theme
-let savedChatVaultTheme = "dark";
-
-try {
-  savedChatVaultTheme =
-    localStorage.getItem("chatvault-theme") || "dark";
-} catch (error) {
-  console.warn("Could not read saved theme:", error);
-}
+const savedChatVaultTheme =
+  localStorage.getItem("chatvault-theme") || "dark";
 
 applyChatVaultTheme(savedChatVaultTheme);
 
-// Switch theme when the top button is clicked
 chatVaultThemeButton?.addEventListener("click", () => {
-  const isCurrentlyLight =
-    document.body.classList.contains("light-mode");
+  const isDark =
+    document.body.classList.contains("dark");
 
-  applyChatVaultTheme(
-    isCurrentlyLight ? "dark" : "light"
-  );
+  applyChatVaultTheme(isDark ? "light" : "dark");
 });
