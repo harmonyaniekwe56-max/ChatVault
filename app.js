@@ -3832,3 +3832,117 @@ discoverUploadForm?.addEventListener("submit", async (event) => {
     publishButton.disabled = false;
   }
 });
+
+/* =====================================
+   CHATVAULT DISCOVER POST LOADER
+===================================== */
+
+async function loadDiscoverPosts() {
+  const yourTypeFeed = document.getElementById("yourTypeFeed");
+  const followingFeed = document.getElementById("followingFeed");
+
+  if (!yourTypeFeed || !followingFeed) return;
+
+  yourTypeFeed.innerHTML =
+    '<p class="empty-hint">Loading posts...</p>';
+
+  const { data, error } = await supabaseClient
+    .from("posts")
+    .select(`
+      id,
+      user_id,
+      media_url,
+      media_type,
+      caption,
+      created_at,
+      profiles!posts_profile_fk (
+        username,
+        display_name
+      )
+    `)
+    .eq("visibility", "public")
+    .order("created_at", { ascending: false })
+    .limit(30);
+
+  if (error) {
+    console.error("Discover loading error:", error);
+    yourTypeFeed.innerHTML =
+      '<p class="empty-hint">Could not load Discover posts.</p>';
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    yourTypeFeed.innerHTML =
+      '<p class="empty-hint">No posts yet. Be the first to share something! 💜</p>';
+    return;
+  }
+
+  yourTypeFeed.innerHTML = "";
+
+  data.forEach(post => {
+    const profile = post.profiles || {};
+    const creatorName =
+      profile.display_name || profile.username || "ChatVault User";
+
+    const card = document.createElement("article");
+    card.className = "discover-post";
+
+    const media = document.createElement("div");
+    media.className = "discover-post-media";
+
+    if (post.media_type === "video") {
+      const video = document.createElement("video");
+      video.src = post.media_url;
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      media.appendChild(video);
+    } else {
+      const img = document.createElement("img");
+      img.src = post.media_url;
+      img.alt = "Discover photo";
+      img.loading = "lazy";
+      media.appendChild(img);
+    }
+
+    const info = document.createElement("div");
+    info.className = "discover-post-info";
+
+    const creator = document.createElement("div");
+    creator.className = "discover-creator";
+
+    const creatorDetails = document.createElement("div");
+    creatorDetails.className = "discover-creator-details";
+
+    const name = document.createElement("strong");
+    name.textContent = creatorName;
+
+    const username = document.createElement("small");
+    username.textContent = profile.username
+      ? "@" + profile.username
+      : "";
+
+    creatorDetails.append(name, username);
+    creator.appendChild(creatorDetails);
+
+    const caption = document.createElement("p");
+    caption.className = "discover-caption";
+    caption.textContent = post.caption || "";
+
+    info.append(creator, caption);
+    card.append(media, info);
+
+    yourTypeFeed.appendChild(card);
+  });
+}
+
+/* Load Discover when its page is opened */
+document.addEventListener("click", event => {
+  const button = event.target.closest(
+    '.nav-item[data-tab="discover"]'
+  );
+
+  if (!button) return;
+
+  loadDiscoverPosts();
+});
