@@ -1576,3 +1576,116 @@ button:disabled {
     font-size: 25px;
   }
 }
+
+/* =====================================
+   CHATVAULT DISCOVER POST CARDS
+===================================== */
+
+.discover-post {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.discover-post-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background: #171326;
+  overflow: hidden;
+}
+
+.discover-post-media img,
+.discover-post-media video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.discover-post-info {
+  padding: 12px;
+}
+
+.discover-creator {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.discover-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--input);
+}
+
+.discover-creator-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.discover-creator-details strong {
+  display: block;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.discover-creator-details small {
+  color: var(--muted);
+}
+
+.discover-follow-button {
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: 20px;
+  padding: 7px 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.discover-caption {
+  color: var(--text);
+  font-size: 13px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+
+.discover-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.discover-actions button {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 18px;
+  padding: 5px;
+}
+
+.discover-actions button:hover {
+  color: var(--primary);
+}
+
+.discover-actions .liked {
+  color: #ed4b78;
+}
+
+.discover-video-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: #0009;
+  color: white;
+  padding: 5px 8px;
+  border-radius: 20px;
+  font-size: 12px;
+}
