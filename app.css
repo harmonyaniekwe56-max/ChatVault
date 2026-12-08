@@ -1508,3 +1508,71 @@ button:disabled {
   color: #9875df !important;
   font-size: 10px;
 }
+
+/* =====================================
+   CHATVAULT DISCOVER
+===================================== */
+
+.discover-heading {
+  margin-bottom: 25px;
+}
+
+.discover-heading h1 {
+  margin: 8px 0;
+  font-size: 30px;
+  color: var(--text);
+}
+
+.discover-heading p {
+  color: var(--muted);
+}
+
+.discover-tabs {
+  display: flex;
+  gap: 25px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 22px;
+}
+
+.discover-tab {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  padding: 12px 4px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+}
+
+.discover-tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+.discover-feed {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.discover-feed[hidden] {
+  display: none;
+}
+
+.discover-empty {
+  color: var(--muted);
+  padding: 25px 0;
+}
+
+@media (max-width: 600px) {
+  .discover-feed {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .discover-heading h1 {
+    font-size: 25px;
+  }
+}
