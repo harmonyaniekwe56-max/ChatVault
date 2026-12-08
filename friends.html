@@ -324,7 +324,82 @@
 <!-- CHATVAULT FULL-SCREEN STORY VIEWER -->
 
 <!-- CHATVAULT DISCOVER -->
+
+<!-- CHATVAULT DISCOVER -->
 <section class="app-section" id="discover">
+
+  <div class="discover-heading">
+    <p class="section-eyebrow">EXPLORE CHATVAULT</p>
+    <h1>Discover 🌍</h1>
+    <p>Find creators, moments and things you'll love.</p>
+  </div>
+
+  <div class="discover-create-area">
+    <button type="button" id="openDiscoverUpload"
+      class="primary-button">
+      ＋ Create Post
+    </button>
+  </div>
+
+  <div class="discover-tabs">
+    <button type="button" class="discover-tab active"
+      data-feed="your-type">Your Type</button>
+
+    <button type="button" class="discover-tab"
+      data-feed="following">Following</button>
+  </div>
+
+  <div id="yourTypeFeed" class="discover-feed">
+    <p class="empty-hint">Discovering posts for you...</p>
+  </div>
+
+  <div id="followingFeed" class="discover-feed" hidden>
+    <p class="empty-hint">Posts from people you follow will appear here.</p>
+  </div>
+
+  <!-- CREATE POST PANEL -->
+  <div id="discoverUploadPanel" class="discover-upload-panel" hidden>
+
+    <h2>Create a post ✨</h2>
+
+    <form id="discoverUploadForm">
+
+      <label for="discoverMediaInput">Choose a photo or video</label>
+
+      <input
+        type="file"
+        id="discoverMediaInput"
+        accept="image/*,video/*"
+        required
+      >
+
+      <div id="discoverMediaPreview"></div>
+
+      <textarea
+        id="discoverCaption"
+        placeholder="Write a caption..."
+        maxlength="2000"
+      ></textarea>
+
+      <div class="discover-upload-actions">
+        <button type="button" id="closeDiscoverUpload">
+          Cancel
+        </button>
+
+        <button type="submit" id="publishDiscoverPost">
+          Publish
+        </button>
+      </div>
+
+      <p id="discoverUploadStatus"></p>
+
+    </form>
+
+  </div>
+
+</section>
+<!-- END CHATVAULT DISCOVER -->
+
 
   <div class="discover-heading">
     <p class="section-eyebrow">EXPLORE CHATVAULT</p>
