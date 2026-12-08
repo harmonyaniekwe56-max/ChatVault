@@ -3584,3 +3584,53 @@ if (conversationSearch) {
     });
   });
 }
+/* =====================================
+   CHATVAULT LIGHT / DARK MODE
+===================================== */
+
+const chatVaultThemeButton =
+  document.getElementById("appThemeToggle");
+
+function applyChatVaultTheme(theme) {
+  const isLight = theme === "light";
+
+  document.documentElement.classList.toggle("light-mode", isLight);
+  document.body.classList.toggle("light-mode", isLight);
+
+  if (chatVaultThemeButton) {
+    chatVaultThemeButton.textContent = isLight ? "☀️" : "🌙";
+
+    chatVaultThemeButton.setAttribute(
+      "aria-label",
+      isLight ? "Switch to dark mode" : "Switch to light mode"
+    );
+  }
+
+  try {
+    localStorage.setItem("chatvault-theme", theme);
+  } catch (error) {
+    console.warn("Could not save theme preference:", error);
+  }
+}
+
+// Restore the saved theme
+let savedChatVaultTheme = "dark";
+
+try {
+  savedChatVaultTheme =
+    localStorage.getItem("chatvault-theme") || "dark";
+} catch (error) {
+  console.warn("Could not read saved theme:", error);
+}
+
+applyChatVaultTheme(savedChatVaultTheme);
+
+// Switch theme when the top button is clicked
+chatVaultThemeButton?.addEventListener("click", () => {
+  const isCurrentlyLight =
+    document.body.classList.contains("light-mode");
+
+  applyChatVaultTheme(
+    isCurrentlyLight ? "dark" : "light"
+  );
+});
