@@ -3662,3 +3662,173 @@ document.querySelectorAll(".discover-tab").forEach(button => {
 
   });
 });
+
+/* =====================================
+   CHATVAULT DISCOVER UPLOAD
+===================================== */
+
+const discoverUploadPanel =
+  document.getElementById("discoverUploadPanel");
+
+const openDiscoverUpload =
+  document.getElementById("openDiscoverUpload");
+
+const closeDiscoverUpload =
+  document.getElementById("closeDiscoverUpload");
+
+const discoverUploadForm =
+  document.getElementById("discoverUploadForm");
+
+const discoverMediaInput =
+  document.getElementById("discoverMediaInput");
+
+const discoverMediaPreview =
+  document.getElementById("discoverMediaPreview");
+
+const discoverCaption =
+  document.getElementById("discoverCaption");
+
+const discoverUploadStatus =
+  document.getElementById("discoverUploadStatus");
+
+openDiscoverUpload?.addEventListener("click", () => {
+  discoverUploadPanel.hidden = false;
+});
+
+closeDiscoverUpload?.addEventListener("click", () => {
+  discoverUploadPanel.hidden = true;
+});
+
+discoverMediaInput?.addEventListener("change", () => {
+  const file = discoverMediaInput.files[0];
+
+  discoverMediaPreview.innerHTML = "";
+
+  if (!file) return;
+
+  const url = URL.createObjectURL(file);
+
+  if (file.type.startsWith("image/")) {
+    const img = document.createElement("img");
+    img.src = url;
+    img.style.maxWidth = "100%";
+    img.style.maxHeight = "300px";
+    discoverMediaPreview.appendChild(img);
+
+  } else if (file.type.startsWith("video/")) {
+    const video = document.createElement("video");
+    video.src = url;
+    video.controls = true;
+    video.style.maxWidth = "100%";
+    video.style.maxHeight = "300px";
+    discoverMediaPreview.appendChild(video);
+
+  } else {
+    discoverUploadStatus.textContent =
+      "Please select an image or video.";
+  }
+});
+
+discoverUploadForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const file = discoverMediaInput.files[0];
+
+  if (!file) {
+    discoverUploadStatus.textContent =
+      "Choose a photo or video first.";
+    return;
+  }
+
+  const { data: { user }, error: userError } =
+    await supabaseClient.auth.getUser();
+
+  if (userError || !user) {
+    discoverUploadStatus.textContent =
+      "Please log in before publishing.";
+    return;
+  }
+
+  const mediaType = file.type.startsWith("image/")
+    ? "photo"
+    : file.type.startsWith("video/")
+      ? "video"
+      : null;
+
+  if (!mediaType) {
+    discoverUploadStatus.textContent =
+      "Only photos and videos are supported.";
+    return;
+  }
+
+  if (file.size > 100 * 1024 * 1024) {
+    discoverUploadStatus.textContent =
+      "The file is too large. Maximum size is 100 MB.";
+    return;
+  }
+
+  const extension = file.name.split(".").pop().toLowerCase();
+
+  const filePath =
+    `${user.id}/${crypto.randomUUID()}.${extension}`;
+
+  const publishButton =
+    document.getElementById("publishDiscoverPost");
+
+  publishButton.disabled = true;
+  discoverUploadStatus.textContent = "Uploading...";
+
+  try {
+    const { data: uploadedFile, error: uploadError } =
+      await supabaseClient.storage
+        .from("discover-media")
+        .upload(filePath, file, {
+          contentType: file.type,
+          upsert: false
+        });
+
+    if (uploadError) throw uploadError;
+
+    const { data: publicUrlData } =
+      supabaseClient.storage
+        .from("discover-media")
+        .getPublicUrl(uploadedFile.path);
+
+    const { error: postError } =
+      await supabaseClient
+        .from("posts")
+        .insert({
+          user_id: user.id,
+          media_url: publicUrlData.publicUrl,
+          media_type: mediaType,
+          caption: discoverCaption.value.trim(),
+          visibility: "public"
+        });
+
+    if (postError) {
+      await supabaseClient.storage
+        .from("discover-media")
+        .remove([filePath]);
+
+      throw postError;
+    }
+
+    discoverUploadStatus.textContent =
+      "Your post was published successfully! 💜";
+
+    discoverUploadForm.reset();
+    discoverMediaPreview.innerHTML = "";
+
+    if (typeof loadDiscoverPosts === "function") {
+      await loadDiscoverPosts();
+    }
+
+  } catch (error) {
+    console.error("Discover upload error:", error);
+
+    discoverUploadStatus.textContent =
+      error.message || "Could not publish your post.";
+  } finally {
+    publishButton.disabled = false;
+  }
+});
