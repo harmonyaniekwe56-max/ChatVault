@@ -3943,8 +3943,34 @@ const postLikes = likesData || [];
     caption.className = "discover-caption";
     caption.textContent = post.caption || "";
 
-    info.append(creator, caption);
-    card.append(media, info);
+
+const actions = document.createElement("div");
+actions.className = "discover-actions";
+
+const likeButton = document.createElement("button");
+likeButton.type = "button";
+likeButton.dataset.postLike = post.id;
+
+const likeCount = postLikes.filter(
+  like => like.post_id === post.id
+).length;
+
+const alreadyLiked = postLikes.some(
+  like =>
+    like.post_id === post.id &&
+    like.user_id === user?.id
+);
+
+likeButton.className = alreadyLiked ? "liked" : "";
+likeButton.innerHTML = `
+  ${alreadyLiked ? "❤️" : "🤍"}
+  <span>${likeCount}</span>
+`;
+
+actions.appendChild(likeButton);
+
+info.append(creator, caption, actions);
+card.append(media, info);
 
     yourTypeFeed.appendChild(card);
   });
